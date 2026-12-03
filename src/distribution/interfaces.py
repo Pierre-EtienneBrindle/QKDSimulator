@@ -109,6 +109,13 @@ class DistributionProtocol(Recordable):
         raise NotImplementedError("This abstract method wasn't implemented")
 
     @abstractmethod
+    def reset_internal_state(self) -> None:
+        """
+        Resets the internal state of the class as it was before any measurements where done
+        """
+        raise NotImplementedError("This abstract method wasn't implemented")
+
+    @abstractmethod
     def apply_protocol_segment(
         self,
         segment_number: int,
@@ -139,8 +146,6 @@ class DistributionProtocol(Recordable):
         :rtype: int"""
         raise NotImplementedError("This abstract method wasn't implemented")
 
-    # TO THINK ABOUT : ADD A COMPUTATION TRACE HAS THE OUTPUT TO AVOID
-    # REDOING WORK ?
     @abstractmethod
     def is_done(self, measurements: List[str], labels: List[str]) -> bool:
         """

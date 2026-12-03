@@ -430,6 +430,8 @@ class CascadeProtocol(ReconciliationProtocol):
         bob_key: str,
         correctness: float,
     ) -> Tuple[bool, galois.FieldArray, galois.FieldArray]:
+        """Checks if the hashes of length ceil(log2(1/correctness))of both
+        keys are the same"""
         matrix = get_random_toeplitz_matrix(
             rng,
             int(np.ceil(np.log2(1 / correctness))),

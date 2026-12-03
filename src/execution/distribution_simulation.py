@@ -55,6 +55,8 @@ def execute_run_and_store(
     system = compute_final_system(protocol, environment)
     labels = system.labels[::-1]
 
+    protocol.reset_internal_state()
+
     measurements = []
     while not protocol.is_done(measurements, labels):
         measurements.append(system.state.measure()[0])

@@ -269,6 +269,9 @@ class BB84KeyDistribution(DistributionProtocol):
 
         return Kraus(qc)
 
+    def reset_internal_state(self):
+        pass
+
     def is_done(self, measurements, labels):
         # NOT SURE ABOUT THE CONSTANT
         return (
@@ -401,6 +404,10 @@ class TomamichelEtAlKeyDistribution(DistributionProtocol):
     bloc_size: int = 0
     detection_size: int = 0
     random_seed: int = 0
+
+    curr_bloc_len = 0
+    curr_detection_len = 0
+    has_made_measurement = False
 
     def __init__(
         self,
@@ -563,6 +570,11 @@ class TomamichelEtAlKeyDistribution(DistributionProtocol):
 
         return Kraus(qc)
 
+    def reset_internal_state(self):
+        self.curr_bloc_len = 0
+        self.curr_detection_len = 0
+        self.has_made_measurement = False
+
     def is_done(self, measurements, labels):
         if measurements is None or len(measurements) == 0:
             return False
@@ -571,26 +583,40 @@ class TomamichelEtAlKeyDistribution(DistributionProtocol):
         alice_basis_idx = labels.index(
             TomamichelEtAlQbitLabels.ALICE_BASE_CHOICE
         )
-        bloc_len = len(
-            [
-                i
-                for i, m in enumerate(measurements)
-                if m[bob_basis_idx] == m[alice_basis_idx]
-                and m[bob_basis_idx] == "1"
-            ]
-        )
-        detection_len = len(
-            [
-                i
-                for i, m in enumerate(measurements)
-                if m[bob_basis_idx] == m[alice_basis_idx]
-                and m[bob_basis_idx] == "0"
-            ]
-        )
+
+        if not self.has_made_measurement:
+            self.curr_bloc_len = len(
+                [
+                    i
+                    for i, m in enumerate(measurements)
+                    if m[bob_basis_idx] == m[alice_basis_idx]
+                    and m[bob_basis_idx] == "1"
+                ]
+            )
+            self.curr_detection_len = len(
+                [
+                    i
+                    for i, m in enumerate(measurements)
+                    if m[bob_basis_idx] == m[alice_basis_idx]
+                    and m[bob_basis_idx] == "0"
+                ]
+            )
+            self.has_made_measurement = True
+
+        else:
+            last_measurements = measurements[-1]
+            if (
+                last_measurements[alice_basis_idx]
+                == last_measurements[bob_basis_idx]
+            ):
+                if last_measurements[alice_basis_idx] == "0":
+                    self.curr_detection_len += 1
+                else:
+                    self.curr_bloc_len += 1
 
         return (
-            bloc_len >= self.bloc_size
-            and detection_len >= self.detection_size
+            self.curr_detection_len >= self.bloc_size
+            and self.curr_bloc_len >= self.detection_size
         )
 
     def get_max_key_length(self, error_rate, nb_bits_revealed):

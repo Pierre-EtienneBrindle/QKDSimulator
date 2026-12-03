@@ -85,9 +85,19 @@ def print_run_info(
         print(f"param name : {name}\t\t value : {val}")
 
 
-TARGETED_KEY_LENGTHS = [2_000, 4_000, 6_000, 8_000, 10_000]
+TARGETED_KEY_LENGTHS = [
+    2_000,
+    4_000,
+    6_000,
+    8_000,
+    10_000,
+]
 NUM_REPETITIONS = 30
-ENV_PROBS = [0.05, 0.15]
+ENV_PROBS = [
+    0.05,
+    0.15,
+    0.25,
+]
 
 
 def simulate_BB84_no_noise(
@@ -230,9 +240,9 @@ def simulate_Tomamichel_no_noise(
             prot = TomamichelEtAlKeyDistribution(
                 1 / 100,
                 1 / 100,
+                0.09,
                 bloc_size,
                 detection_size,
-                0.09,
                 seed,
             )
             execute_run_and_store(prot, env, db)
@@ -249,6 +259,7 @@ def simulate_Tomamichel_with_Eve(
     for eve_attack_prob in ENV_PROBS:
         for bloc_size in TARGETED_KEY_LENGTHS:
             detection_size = bloc_size // 4
+            print(detection_size)
             seeds = rng.integers(2**32, size=NUM_REPETITIONS)
 
             print_run_info(
@@ -269,9 +280,9 @@ def simulate_Tomamichel_with_Eve(
                 prot = TomamichelEtAlKeyDistribution(
                     1 / 100,
                     1 / 100,
+                    0.09,
                     bloc_size,
                     detection_size,
-                    0.09,
                     seed,
                 )
                 execute_run_and_store(prot, eve, db)
@@ -301,9 +312,9 @@ def simulate_Tomamichel_with_amplitude_damping(
                 prot = TomamichelEtAlKeyDistribution(
                     1 / 100,
                     1 / 100,
+                    0.09,
                     bloc_size,
                     detection_size,
-                    0.09,
                     seed,
                 )
                 execute_run_and_store(prot, env, db)
@@ -335,9 +346,9 @@ def simulate_Tomamichel_with_depolarization(
                 prot = TomamichelEtAlKeyDistribution(
                     1 / 100,
                     1 / 100,
+                    0.09,
                     bloc_size,
                     detection_size,
-                    0.09,
                     seed,
                 )
                 execute_run_and_store(prot, env, db)
@@ -398,13 +409,13 @@ def main():
     db = get_db(folder_path)
     rng = np.random.default_rng()
 
-    simulate_BB84_no_noise(rng, db, folder_path)
-    simulate_Tomamichel_no_noise(rng, db, folder_path)
+    # simulate_BB84_no_noise(rng, db, folder_path)
+    # simulate_Tomamichel_no_noise(rng, db, folder_path)
 
-    simulate_BB84_with_Eve(rng, db, folder_path)
-    simulate_Tomamichel_with_Eve(rng, db, folder_path)
+    # simulate_BB84_with_Eve(rng, db, folder_path)
+    # simulate_Tomamichel_with_Eve(rng, db, folder_path)
 
-    simulate_BB84_with_amplitude_damping(rng, db, folder_path)
+    # simulate_BB84_with_amplitude_damping(rng, db, folder_path)
     simulate_Tomamichel_with_amplitude_damping(rng, db, folder_path)
 
     simulate_BB84_with_depolarization(rng, db, folder_path)
