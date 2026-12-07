@@ -93,11 +93,7 @@ TARGETED_KEY_LENGTHS = [
     10_000,
 ]
 NUM_REPETITIONS = 30
-ENV_PROBS = [
-    0.05,
-    0.15,
-    0.25,
-]
+ENV_PROBS = [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1]
 
 
 def simulate_BB84_no_noise(
@@ -259,7 +255,6 @@ def simulate_Tomamichel_with_Eve(
     for eve_attack_prob in ENV_PROBS:
         for bloc_size in TARGETED_KEY_LENGTHS:
             detection_size = bloc_size // 4
-            print(detection_size)
             seeds = rng.integers(2**32, size=NUM_REPETITIONS)
 
             print_run_info(
@@ -362,7 +357,7 @@ def reconciliate_keys(
     ids: list[int],
     rng: np.random.Generator,
 ) -> None:
-    BATCH_SIZE = 100
+    BATCH_SIZE = 200
     delta = 0
 
     for run_id in ids:
@@ -409,13 +404,13 @@ def main():
     db = get_db(folder_path)
     rng = np.random.default_rng()
 
-    # simulate_BB84_no_noise(rng, db, folder_path)
-    # simulate_Tomamichel_no_noise(rng, db, folder_path)
+    simulate_BB84_no_noise(rng, db, folder_path)
+    simulate_Tomamichel_no_noise(rng, db, folder_path)
 
-    # simulate_BB84_with_Eve(rng, db, folder_path)
-    # simulate_Tomamichel_with_Eve(rng, db, folder_path)
+    simulate_BB84_with_Eve(rng, db, folder_path)
+    simulate_Tomamichel_with_Eve(rng, db, folder_path)
 
-    # simulate_BB84_with_amplitude_damping(rng, db, folder_path)
+    simulate_BB84_with_amplitude_damping(rng, db, folder_path)
     simulate_Tomamichel_with_amplitude_damping(rng, db, folder_path)
 
     simulate_BB84_with_depolarization(rng, db, folder_path)

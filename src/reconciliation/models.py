@@ -363,7 +363,7 @@ class CascadeProtocol(ReconciliationProtocol):
         if not same_hash:
             return "", "", 0, []
 
-        return alice_key, bob_raw_key, nb_revealed, (log, matrix, hash_a)
+        return alice_key, bob_key, nb_revealed, (log, matrix, hash_a)
 
     def __inner_reconciliate_keys(
         self,
@@ -416,9 +416,6 @@ class CascadeProtocol(ReconciliationProtocol):
         return (
             alice_raw_key,
             "".join(str(b) for b in bob_array),
-            # find_nb_bits_revealed(
-            # copy.deepcopy(revealed), len(alice_raw_key)
-            # )
             len(revealed),
             revealed,
         )
