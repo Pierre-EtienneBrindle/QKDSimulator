@@ -2,6 +2,7 @@
 
 import numpy as np
 from qiskit import QuantumCircuit
+from qiskit.circuit.library import RYGate
 from qiskit.quantum_info import Kraus, Operator
 
 from src.distribution.core import System
@@ -487,7 +488,6 @@ class TomamichelEtAlKeyDistribution(DistributionProtocol):
             if m[alice_base_idx] == m[bob_base_idx]
             and m[alice_base_idx] == "0"
         ]
-
         error_rate = (
             sum(
                 m[alice_bit_idx] != m[bob_measurement_idx]
@@ -615,8 +615,8 @@ class TomamichelEtAlKeyDistribution(DistributionProtocol):
                     self.curr_bloc_len += 1
 
         return (
-            self.curr_detection_len >= self.bloc_size
-            and self.curr_bloc_len >= self.detection_size
+            self.curr_detection_len >= self.detection_size
+            and self.curr_bloc_len >= self.bloc_size
         )
 
     def get_max_key_length(self, error_rate, nb_bits_revealed):

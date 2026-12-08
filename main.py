@@ -13,6 +13,8 @@ from src.distribution import (
     SingleQbitDepolarization,
     BB84Eve,
     TomamichelEtAlEve,
+    TomamichelEtAlParams,
+    BB84Params,
 )
 from src.reconciliation import CascadeProtocol
 from src.amplification import ToeplitzAmplificationProtocol
@@ -32,6 +34,8 @@ from src.data_management import (
     RecCols,
     AmpCols,
 )
+
+from src.visualisation import get_key_rate_before_IR_plot
 
 
 def get_db(folder_path: Path) -> DataBase:
@@ -93,7 +97,17 @@ TARGETED_KEY_LENGTHS = [
     10_000,
 ]
 NUM_REPETITIONS = 30
-ENV_PROBS = [0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.1]
+ENV_PROBS = [
+    0.05,
+    0.15,
+    0.25,
+    0.04,
+    0.08,
+    0.12,
+    0.03,
+    0.06,
+    0.09,
+]
 
 
 def simulate_BB84_no_noise(
@@ -404,33 +418,59 @@ def main():
     db = get_db(folder_path)
     rng = np.random.default_rng()
 
-    simulate_BB84_no_noise(rng, db, folder_path)
-    simulate_Tomamichel_no_noise(rng, db, folder_path)
+    # simulate_BB84_no_noise(rng, db, folder_path)
+    # simulate_Tomamichel_no_noise(rng, db, folder_path)
 
-    simulate_BB84_with_Eve(rng, db, folder_path)
-    simulate_Tomamichel_with_Eve(rng, db, folder_path)
+    # simulate_BB84_with_Eve(rng, db, folder_path)
+    # simulate_Tomamichel_with_Eve(rng, db, folder_path)
 
-    simulate_BB84_with_amplitude_damping(rng, db, folder_path)
-    simulate_Tomamichel_with_amplitude_damping(rng, db, folder_path)
+    # simulate_BB84_with_amplitude_damping(rng, db, folder_path)
+    # simulate_Tomamichel_with_amplitude_damping(rng, db, folder_path)
 
-    simulate_BB84_with_depolarization(rng, db, folder_path)
-    simulate_Tomamichel_with_depolarization(rng, db, folder_path)
+    # simulate_BB84_with_depolarization(rng, db, folder_path)
+    # simulate_Tomamichel_with_depolarization(rng, db, folder_path)
 
-    not_reconciled = db.run[
-        ~db.run[RunCols.ID].isin(db.reconciliation[RecCols.RUN_ID])
-    ]
+    # not_reconciled = db.run[
+    #    ~db.run[RunCols.ID].isin(db.reconciliation[RecCols.RUN_ID])
+    # ]
 
-    reconciliate_keys(
-        db, folder_path, not_reconciled[RunCols.ID].to_list(), rng
+    # reconciliate_keys(
+    #    db, folder_path, not_reconciled[RunCols.ID].to_list(), rng
+    # )
+
+    # not_amplified = db.reconciliation[
+    #    ~db.reconciliation[RecCols.ID].isin(
+    #        db.amplification[AmpCols.RECONCILIATION_ID]
+    #    )
+    # ]
+
+    # amplify_keys(db, folder_path, not_amplified[RecCols.ID].to_list(), rng)
+
+    _, fig = get_key_rate_before_IR_plot(
+        db,
+        [
+            TomamichelEtAlKeyDistribution.get_name(),
+            BB84KeyDistribution.get_name(),
+        ],
+        {
+            TomamichelEtAlKeyDistribution.get_name(): TomamichelEtAlParams.BLOC_SIZE,
+            BB84KeyDistribution.get_name(): BB84Params.TARGET_KEY_SIZE,
+        },
+        colors={
+            TomamichelEtAlKeyDistribution.get_name(): "g",
+            BB84KeyDistribution.get_name(): "b",
+        },
+        theoretical_functions={
+            BB84KeyDistribution.get_name(): lambda x: 1 / 4
+        },
+        renaming={
+            BB84KeyDistribution.get_name(): "BB84",
+            TomamichelEtAlKeyDistribution.get_name(): r"Tomamichel et al.",
+        },
     )
 
-    not_amplified = db.reconciliation[
-        ~db.reconciliation[RecCols.ID].isin(
-            db.amplification[AmpCols.RECONCILIATION_ID]
-        )
-    ]
-
-    amplify_keys(db, folder_path, not_amplified[RecCols.ID].to_list(), rng)
+    fig.show()
+    input()
 
 
 if __name__ == "__main__":
