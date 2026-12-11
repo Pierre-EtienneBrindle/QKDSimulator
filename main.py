@@ -1,7 +1,10 @@
 """Main code setup for data collection -- WILL BE CHANGED"""
 
 from pathlib import Path
+
 import numpy as np
+import matplotlib.pyplot as plt
+import pandas as pd
 
 from src.distribution import (
     DistributionProtocol,
@@ -15,6 +18,10 @@ from src.distribution import (
     TomamichelEtAlEve,
     TomamichelEtAlParams,
     BB84Params,
+    BB84EveParams,
+    DepolarizingParams,
+    AmplitudeDampingParams,
+    TomamichelEtAlEveParams,
 )
 from src.reconciliation import CascadeProtocol
 from src.amplification import ToeplitzAmplificationProtocol
@@ -33,9 +40,27 @@ from src.data_management import (
     RunCols,
     RecCols,
     AmpCols,
+    DistParamsCols,
+    EnvParamsCols,
 )
 
-from src.visualisation import get_key_rate_before_IR_plot
+from src.visualisation import (
+    get_key_rate_before_reconciliation_plot,
+    get_error_rate_plot,
+    get_final_key_size_plot,
+    get_final_key_rate_plot,
+)
+
+
+def initialize_matplotlib() -> None:
+    """Initializes matplotlib to work for the graphic generation"""
+    plt.rcParams.update(
+        {
+            "text.usetex": True,
+            "font.family": "sans-serif",
+            "text.latex.preamble": r"\usepackage{amsmath} \usepackage{amssymb} \usepackage{physics}",
+        }
+    )
 
 
 def get_db(folder_path: Path) -> DataBase:
@@ -44,8 +69,8 @@ def get_db(folder_path: Path) -> DataBase:
     protocols. If the folder is unexistent and/or not setup correctly, it wil
     be created and setup correctly.
 
-    :param folder_path: The path to the folder the database should contain
-    :type folder_path: Path
+    :param db_folder_path: The path to the folder the database should contain
+    :type db_folder_path: Path
     :return: The database
     :rtype: DataBase
     """
@@ -90,30 +115,20 @@ def print_run_info(
 
 
 TARGETED_KEY_LENGTHS = [
-    2_000,
-    4_000,
-    6_000,
-    8_000,
+    # 2_000,
+    # 4_000,
+    # 6_000,
+    # 8_000,
     10_000,
 ]
-NUM_REPETITIONS = 30
-ENV_PROBS = [
-    0.05,
-    0.15,
-    0.25,
-    0.04,
-    0.08,
-    0.12,
-    0.03,
-    0.06,
-    0.09,
-]
+NUM_REPETITIONS = 5
+ENV_PROBS = [0.1, 0.2, 0.25, 0.9]
 
 
 def simulate_BB84_no_noise(
     rng: np.random.Generator,
     db: DataBase,
-    folder_path: Path,
+    db_folder_path: Path,
 ) -> None:
     """Simulates BB84 QKD with no noise"""
     env = NoiselessEnvironment()
@@ -136,13 +151,13 @@ def simulate_BB84_no_noise(
             )
             execute_run_and_store(prot, env, db)
 
-        save_db_in_folder(db, folder_path)
+        save_db_in_folder(db, db_folder_path)
 
 
 def simulate_BB84_with_Eve(
     rng: np.random.Generator,
     db: DataBase,
-    folder_path: Path,
+    db_folder_path: Path,
 ):
     """Simulates the BB84 with it's own Eve"""
     for eve_attack_prob in ENV_PROBS:
@@ -167,11 +182,11 @@ def simulate_BB84_with_Eve(
                 )
                 execute_run_and_store(prot, eve, db)
 
-            save_db_in_folder(db, folder_path)
+            save_db_in_folder(db, db_folder_path)
 
 
 def simulate_BB84_with_amplitude_damping(
-    rng: np.random.Generator, db: DataBase, folder_path: Path
+    rng: np.random.Generator, db: DataBase, db_folder_path: Path
 ):
     """Simulates the BB84 with single qbit amplitude damping"""
     for prob in ENV_PROBS:
@@ -190,17 +205,17 @@ def simulate_BB84_with_amplitude_damping(
                 prot = BB84KeyDistribution(
                     1 / 100,
                     1 / 100,
-                    0.9,
+                    0.09,
                     key_length,
                     seed,
                 )
                 execute_run_and_store(prot, env, db)
 
-            save_db_in_folder(db, folder_path)
+            save_db_in_folder(db, db_folder_path)
 
 
 def simulate_BB84_with_depolarization(
-    rng: np.random.Generator, db: DataBase, folder_path: Path
+    rng: np.random.Generator, db: DataBase, db_folder_path: Path
 ):
     """Simulates the BB84 with single qbit depolarization"""
     for prob in ENV_PROBS:
@@ -225,13 +240,13 @@ def simulate_BB84_with_depolarization(
                 )
                 execute_run_and_store(prot, env, db)
 
-            save_db_in_folder(db, folder_path)
+            save_db_in_folder(db, db_folder_path)
 
 
 def simulate_Tomamichel_no_noise(
     rng: np.random.Generator,
     db: DataBase,
-    folder_path: Path,
+    db_folder_path: Path,
 ) -> None:
     """Simulates Tomamichel et al. QKD with no noise"""
     env = NoiselessEnvironment()
@@ -257,13 +272,13 @@ def simulate_Tomamichel_no_noise(
             )
             execute_run_and_store(prot, env, db)
 
-        save_db_in_folder(db, folder_path)
+        save_db_in_folder(db, db_folder_path)
 
 
 def simulate_Tomamichel_with_Eve(
     rng: np.random.Generator,
     db: DataBase,
-    folder_path: Path,
+    db_folder_path: Path,
 ):
     """Simulates the Tomamichel et al. with it's own Eve"""
     for eve_attack_prob in ENV_PROBS:
@@ -296,11 +311,11 @@ def simulate_Tomamichel_with_Eve(
                 )
                 execute_run_and_store(prot, eve, db)
 
-            save_db_in_folder(db, folder_path)
+            save_db_in_folder(db, db_folder_path)
 
 
 def simulate_Tomamichel_with_amplitude_damping(
-    rng: np.random.Generator, db: DataBase, folder_path: Path
+    rng: np.random.Generator, db: DataBase, db_folder_path: Path
 ):
     """Simulates the Tomamichel et al. with single qbit amplitude damping"""
     for prob in ENV_PROBS:
@@ -328,13 +343,13 @@ def simulate_Tomamichel_with_amplitude_damping(
                 )
                 execute_run_and_store(prot, env, db)
 
-            save_db_in_folder(db, folder_path)
+            save_db_in_folder(db, db_folder_path)
 
 
 def simulate_Tomamichel_with_depolarization(
     rng: np.random.Generator,
     db: DataBase,
-    folder_path: Path,
+    db_folder_path: Path,
 ):
     """Simulates the Tomamichel et al. with single qbit depolarization"""
     for prob in ENV_PROBS:
@@ -362,12 +377,12 @@ def simulate_Tomamichel_with_depolarization(
                 )
                 execute_run_and_store(prot, env, db)
 
-            save_db_in_folder(db, folder_path)
+            save_db_in_folder(db, db_folder_path)
 
 
 def reconciliate_keys(
     db: DataBase,
-    folder_path: Path,
+    db_folder_path: Path,
     ids: list[int],
     rng: np.random.Generator,
 ) -> None:
@@ -382,15 +397,15 @@ def reconciliate_keys(
         )
         delta += 1
         if delta >= BATCH_SIZE:
-            save_db_in_folder(db, folder_path)
+            save_db_in_folder(db, db_folder_path)
             delta = 0
 
-    save_db_in_folder(db, folder_path)
+    save_db_in_folder(db, db_folder_path)
 
 
 def amplify_keys(
     db: DataBase,
-    folder_path: Path,
+    db_folder_path: Path,
     ids: list[int],
     rng: np.random.Generator,
 ) -> None:
@@ -405,37 +420,41 @@ def amplify_keys(
         )
         delta += 1
         if delta >= BATCH_SIZE:
-            save_db_in_folder(db, folder_path)
+            save_db_in_folder(db, db_folder_path)
             delta = 0
 
-    save_db_in_folder(db, folder_path)
+    save_db_in_folder(db, db_folder_path)
 
 
 def main():
     """Main function"""
-    folder_path = Path.cwd() / "results"
 
-    db = get_db(folder_path)
+    initialize_matplotlib()
+
+    db_folder_path = Path.cwd() / "results"
+    figures_folder_path = Path.cwd() / "figures"
+
+    db = get_db(db_folder_path)
     rng = np.random.default_rng()
 
-    # simulate_BB84_no_noise(rng, db, folder_path)
-    # simulate_Tomamichel_no_noise(rng, db, folder_path)
+    # simulate_BB84_no_noise(rng, db, db_folder_path)
+    # simulate_Tomamichel_no_noise(rng, db, db_folder_path)
 
-    # simulate_BB84_with_Eve(rng, db, folder_path)
-    # simulate_Tomamichel_with_Eve(rng, db, folder_path)
+    # simulate_BB84_with_Eve(rng, db, db_folder_path)
+    # simulate_Tomamichel_with_Eve(rng, db, db_folder_path)
 
-    # simulate_BB84_with_amplitude_damping(rng, db, folder_path)
-    # simulate_Tomamichel_with_amplitude_damping(rng, db, folder_path)
+    # simulate_BB84_with_amplitude_damping(rng, db, db_folder_path)
+    # simulate_Tomamichel_with_amplitude_damping(rng, db, db_folder_path)
 
-    # simulate_BB84_with_depolarization(rng, db, folder_path)
-    # simulate_Tomamichel_with_depolarization(rng, db, folder_path)
+    # simulate_BB84_with_depolarization(rng, db, db_folder_path)
+    # simulate_Tomamichel_with_depolarization(rng, db, db_folder_path)
 
     # not_reconciled = db.run[
     #    ~db.run[RunCols.ID].isin(db.reconciliation[RecCols.RUN_ID])
     # ]
 
     # reconciliate_keys(
-    #    db, folder_path, not_reconciled[RunCols.ID].to_list(), rng
+    #    db, db_folder_path, not_reconciled[RunCols.ID].to_list(), rng
     # )
 
     # not_amplified = db.reconciliation[
@@ -444,33 +463,132 @@ def main():
     #    )
     # ]
 
-    # amplify_keys(db, folder_path, not_amplified[RecCols.ID].to_list(), rng)
+    # amplify_keys(db, db_folder_path, not_amplified[RecCols.ID].to_list(), rng)
 
-    _, fig = get_key_rate_before_IR_plot(
-        db,
-        [
-            TomamichelEtAlKeyDistribution.get_name(),
-            BB84KeyDistribution.get_name(),
-        ],
-        {
-            TomamichelEtAlKeyDistribution.get_name(): TomamichelEtAlParams.BLOC_SIZE,
-            BB84KeyDistribution.get_name(): BB84Params.TARGET_KEY_SIZE,
-        },
-        colors={
-            TomamichelEtAlKeyDistribution.get_name(): "g",
-            BB84KeyDistribution.get_name(): "b",
-        },
-        theoretical_functions={
-            BB84KeyDistribution.get_name(): lambda x: 1 / 4
-        },
-        renaming={
-            BB84KeyDistribution.get_name(): "BB84",
-            TomamichelEtAlKeyDistribution.get_name(): r"Tomamichel et al.",
-        },
-    )
+    colors = {
+        TomamichelEtAlKeyDistribution: "g",
+        BB84KeyDistribution: "b",
+        CascadeProtocol: "r",
+    }
 
-    fig.show()
-    input()
+    renaming = {
+        BB84KeyDistribution: "BB84",
+        TomamichelEtAlKeyDistribution: r"Tomamichel \textit{et al.}",
+        BB84Eve: "Eve against BB84",
+        TomamichelEtAlEve: r"Tomamichel \textit{et al.}",
+        SingleQbitAmplitudeDamping: "Single qubit amplitude damping",
+        SingleQbitDepolarization: "Single qubit depolarization",
+        NoiselessEnvironment: "Perfect environment",
+        CascadeProtocol: "Cascade",
+    }
+
+    key_length_params = {
+        BB84KeyDistribution: BB84Params.TARGET_KEY_SIZE,
+        TomamichelEtAlKeyDistribution: TomamichelEtAlParams.BLOC_SIZE,
+    }
+
+    dist_protocols = [
+        TomamichelEtAlKeyDistribution,
+        BB84KeyDistribution,
+    ]
+
+    # _, fig = get_key_rate_before_reconciliation_plot(
+    #    db,
+    #    dist_protocols,
+    #    key_length_params,
+    #    colors=colors,
+    #    renaming=renaming,
+    #    theoretical_functions={BB84KeyDistribution: lambda x: 1 / 4},
+    # )
+
+    # fig.savefig(figures_folder_path / "raw_key_rate.pdf")
+    # plt.close()
+
+    list_envs_param: list[tuple[Environment, str]] = [
+        (SingleQbitDepolarization, DepolarizingParams.PROBABILITY),
+        (SingleQbitAmplitudeDamping, AmplitudeDampingParams.PROBABILITY),
+        (TomamichelEtAlEve, TomamichelEtAlEveParams.ATTACK_PROBABILITY),
+        (BB84Eve, BB84EveParams.ATTACK_PROBABILITY),
+    ]
+
+    for env, prob_param in list_envs_param:
+        continue
+        _, fig = get_error_rate_plot(
+            db,
+            env,
+            dist_protocols,
+            prob_param,
+            key_length_params,
+            max(TARGETED_KEY_LENGTHS),
+            colors=colors,
+            renaming=renaming,
+        )
+
+        if fig is None:
+            continue
+        fig.savefig(figures_folder_path / f"{env.get_name()}_error_rate.pdf")
+        plt.close()
+
+        _, fig = get_final_key_size_plot(
+            db,
+            ToeplitzAmplificationProtocol,
+            CascadeProtocol,
+            env,
+            dist_protocols,
+            prob_param,
+            key_length_params,
+            max(TARGETED_KEY_LENGTHS),
+            colors=colors,
+            renaming=renaming,
+        )
+        if fig is None:
+            continue
+
+        fig.savefig(
+            figures_folder_path
+            / f"{ToeplitzAmplificationProtocol.get_name()}_{CascadeProtocol.get_name()}_{env.get_name()}_final_key_size.pdf"
+        )
+        plt.close()
+
+        _, fig = get_final_key_size_plot(
+            db,
+            ToeplitzAmplificationProtocol,
+            CascadeProtocol,
+            env,
+            dist_protocols,
+            prob_param,
+            key_length_params,
+            max(TARGETED_KEY_LENGTHS),
+            colors=colors,
+            renaming=renaming,
+        )
+        if fig is None:
+            continue
+
+        fig.savefig(
+            figures_folder_path
+            / f"{ToeplitzAmplificationProtocol.get_name()}_{CascadeProtocol.get_name()}_{env.get_name()}_final_key_rate.pdf"
+        )
+        plt.close()
+
+    tom_runs = db.run[
+        (
+            db.run[RunCols.PROTOCOL_NAME]
+            == TomamichelEtAlKeyDistribution.get_name()
+        )
+        & (
+            db.run[RunCols.ENVIRONMENT_NAME]
+            == NoiselessEnvironment.get_name()
+        )
+    ]
+
+    info_to_plot = [
+        (id, err)
+        for id, err in zip(tom_runs[RunCols.ID], tom_runs[RunCols.ERROR_RATE])
+    ]
+
+    plt.scatter([x[0] for x in info_to_plot], [x[1] for x in info_to_plot])
+    plt.show()
 
 
 if __name__ == "__main__":
