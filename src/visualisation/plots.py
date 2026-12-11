@@ -15,8 +15,6 @@ from src.data_management import (
     DistParamsCols,
     EnvParamsCols,
     RecCols,
-    RecParamsCols,
-    AmpParamsCols,
     AmpCols,
 )
 from src.visualisation.models import PlotBoundariesData, AxisBoundariesData
@@ -31,7 +29,7 @@ def add_means_and_standard_deviations_to_plot(
     ax: Axes,
     boundaries: PlotBoundariesData,
     data: list[tuple[Number, Number]],
-    **kwargs,
+    **kwargs: dict[str, Any],
 ) -> None:
     """
     Adds the mean and the standard deviations of the points. IMPORTANT - Will
@@ -57,8 +55,7 @@ def add_means_and_standard_deviations_to_plot(
 
     categorized: dict[int, list[float]] = {}
     for n, rate in data:
-        if n not in categorized:
-            categorized[n] = []
+        categorized.setdefault(n, [])
         categorized[n].append(rate)
 
     xs = np.array(sorted(list(categorized)))
@@ -94,7 +91,7 @@ def add_smooth_function_to_plot(
     points: list[Number],
     min_nb_points: int,
     func: Callable[[Number], Number],
-    **kwargs,
+    **kwargs: dict[str, Any],
 ) -> None:
     """
     Adds the points of the function func on the graph. IMPORTANT - Will
@@ -136,9 +133,9 @@ def add_smooth_function_to_plot(
 
 def get_key_rate_before_reconciliation_plot(
     db: DataBase,
-    distribution_protocols: list[DistributionProtocol],
-    len_param_name: dict[DistributionProtocol, str],
-    **kwargs,
+    distribution_protocols: list[type[DistributionProtocol]],
+    len_param_name: dict[type[DistributionProtocol], str],
+    **kwargs: dict[str, Any],
 ) -> tuple[Axes, Figure]:
     """Produces a plot of the key rate in terms of the key length parameter
     of the protocol.
@@ -148,19 +145,19 @@ def get_key_rate_before_reconciliation_plot(
     :param  distribution_protocols: The list of the names of the protocol to
         plot. Will be used to find the data inside the db and the other
         inputs.
-    :type distribution_protocols: list[DistributionProtocol]
+    :type distribution_protocols: list[type[DistributionProtocol]]
     :param len_param_name: The name of the parameter that sets the key
         length during the distribution. IMPORTANT - Must be defined for all
         protocols in protocols
-    :type len_param_name: dict[DistributionProtocol,str]
+    :type len_param_name: dict[type[DistributionProtocol],str]
     :param kwargs: The optional keywords you can use.
     :type kwargs: dict[str,Any]
-    :keyword dict[Recordable,str] colors: The colors to use for each
+    :keyword dict[type[Recordable],str] colors: The colors to use for each
         protocol. If it's ot defined for a protocol, defaults to red.
     :keyword dict[Protocol,Callable[Number],Number] theoretical_functions: The
         theoretical functions of the key rate in terms of the key length
         parameter. If it's not defined for a protocol, defaults to None.
-    :keyword dict[Recordable,str] renaming: The name to use for the labels of
+    :keyword dict[type[Recordable],str] renaming: The name to use for the labels of
         the plot. If it's not defined, defaults to the name in
         protocols.
     :return: The axis and the figure of the corresponding plot
@@ -169,19 +166,11 @@ def get_key_rate_before_reconciliation_plot(
 
     boundaries = PlotBoundariesData()
 
-    colors: dict[Recordable, str] = kwargs.get("colors")
-    if colors is None:
-        colors = {}
-
+    colors: dict[type[Recordable], str] = kwargs.get("colors", {})
     theoretical_functions: dict[
-        DistributionProtocol, Callable[[Number], Number]
-    ] = kwargs.get("theoretical_functions")
-    if theoretical_functions is None:
-        theoretical_functions = {}
-
-    renaming: dict[Recordable, str] = kwargs.get("renaming")
-    if renaming is None:
-        renaming = {}
+        type[DistributionProtocol], Callable[[Number], Number]
+    ] = kwargs.get("theoretical_functions", {})
+    renaming: dict[type[Recordable], str] = kwargs.get("renaming", {})
 
     for dist_prot in distribution_protocols:
         # Get the runs where the protocol was used
@@ -220,17 +209,9 @@ def get_key_rate_before_reconciliation_plot(
             )
         ]
 
-        color = "r"
-        if dist_prot in colors:
-            color = colors[dist_prot]
-
-        prot_name = dist_prot.get_name()
-        if dist_prot in renaming:
-            prot_name = renaming[dist_prot]
-
-        theoretical = None
-        if dist_prot in theoretical_functions:
-            theoretical = theoretical_functions[dist_prot]
+        color = colors.get(dist_prot, "r")
+        prot_name = renaming.get(dist_prot, dist_prot.get_name())
+        theoretical = theoretical_functions.get(dist_prot, None)
 
         add_means_and_standard_deviations_to_plot(
             ax,
@@ -269,51 +250,46 @@ def get_key_rate_before_reconciliation_plot(
 
 def get_error_rate_plot(
     db: DataBase,
-    environment: Environment,
-    distribution_protocols: list[DistributionProtocol],
-    prob_param_name: str,
-    len_param_names: dict[DistributionProtocol, str],
+    environment: type[Environment],
+    distribution_protocols: list[type[DistributionProtocol]],
+    env_prob_param: str,
+    key_len_params: dict[type[DistributionProtocol], str],
     target_len: int,
-    **kwargs,
+    **kwargs: dict[str, Any],
 ) -> tuple[Axes, Figure] | None:
     """Produces the error rate evolution plot for an environment.
     :param db: The database to get the data from
     :type db: DataBase
     :param environment: The name of the environment that causes the error
-    :type environment: Environment
+    :type environment : type[Environment]
     :param distribution_protocols: The list of the names of the protocol to plot the
         error rate evolution for
         Will be used to find the data inside the db and the other inputs.
-    :type distribution_protocols: list[DistributionProtocol]
-    :param prob_param_name: The name of the parameter representing the
+    :type distribution_protocols: list[type[DistributionProtocol]]
+    :param env_prob_param: The name of the parameter representing the
         probability of applying the environment
-    :type prob_param_name: str
-    :param len_param_names: The names of the parameter for the key length of
+    :type env_prob_param: str
+    :param key_len_params: The names of the parameter for the key length of
         each protocols.
-    :type len_param_name : dict[DistributionProtocol,str]
+    :type len_param_name : dict[type[DistributionProtocol],str]
     :param target_len: The key length to select in the db
     :type target_len: int
     :param kwargs: The optional keywords you can use.
     :type kwargs: dict[str,Any]
-    :keyword dict[Recordable,str] colors: The colors to use for each
+    :keyword dict[type[Recordable],str] colors: The colors to use for each
         protocol. If it's ot defined for a protocol, defaults to red.
-    :keyword dict[Recordable,str] renaming: The name to use for the labels of
+    :keyword dict[type[Recordable],str] renaming: The name to use for the labels of
         the plot. If it's not defined, defaults to the name in protocols.
     :return: The axis and the figure of the corresponding plot
     :rtype: tuple[Axes, Figure] | None"""
 
-    colors: dict[Recordable, str] = kwargs.get("colors")
-    if colors is None:
-        colors = {}
-
-    renaming: dict[Recordable, str] = kwargs.get("renaming")
-    if renaming is None:
-        renaming = {}
+    colors: dict[type[Recordable], str] = kwargs.get("colors", {})
+    renaming: dict[type[Recordable], str] = kwargs.get("renaming", {})
 
     fig, ax = plt.subplots()
 
     boundaries = PlotBoundariesData(
-        x=AxisBoundariesData(axis_min=0, min_is_smallest=True, scaling=1.01),
+        x=AxisBoundariesData(scaling=1.01),
         y=AxisBoundariesData(axis_min=0, min_is_smallest=True),
     )
 
@@ -328,7 +304,7 @@ def get_error_rate_plot(
             db.environment_params[EnvParamsCols.RUN_ID].isin(
                 run_infos[RunCols.ID]
             )
-            & (db.environment_params[EnvParamsCols.NAME] == prob_param_name)
+            & (db.environment_params[EnvParamsCols.NAME] == env_prob_param)
         ]
 
         if len(run_infos) == 0 or len(env_infos) == 0:
@@ -342,7 +318,7 @@ def get_error_rate_plot(
             )
             & (
                 db.distribution_params[DistParamsCols.NAME]
-                == len_param_names[dist_prot]
+                == key_len_params[dist_prot]
             )
             & (db.distribution_params[DistParamsCols.VALUE] == target_len)
         ]
@@ -366,13 +342,8 @@ def get_error_rate_plot(
             )
         ]
 
-        dist_prot_name = dist_prot.get_name()
-        if dist_prot in renaming:
-            dist_prot_name = renaming[dist_prot]
-
-        color = "r"
-        if dist_prot in colors:
-            color = colors[dist_prot]
+        dist_prot_name = renaming.get(dist_prot, dist_prot.get_name())
+        color = colors.get(dist_prot, "r")
 
         add_means_and_standard_deviations_to_plot(
             ax,
@@ -447,14 +418,14 @@ def get_error_rate_plot(
 
 def get_final_key_size_plot(
     db: DataBase,
-    amplification_protocol: AmplificationProtocol,
-    reconciliation_protocol: ReconciliationProtocol,
-    environment: Environment,
-    distribution_protocols: list[DistributionProtocol],
-    prob_param_name: str,
-    len_param_names: dict[DistributionProtocol, str],
+    amplification_protocol: type[AmplificationProtocol],
+    reconciliation_protocol: type[ReconciliationProtocol],
+    environment: type[Environment],
+    distribution_protocols: list[type[DistributionProtocol]],
+    env_prob_param: str,
+    key_len_params: dict[type[DistributionProtocol], str],
     target_key_length: int,
-    **kwargs,
+    **kwargs: dict[str, Any],
 ) -> tuple[Axes, Figure]:
     """
     TODO : COMPLETE
@@ -485,7 +456,7 @@ def get_final_key_size_plot(
     fig, ax = plt.subplots()
 
     boundaries = PlotBoundariesData(
-        x=AxisBoundariesData(axis_min=0, min_is_smallest=True, scaling=1.01),
+        x=AxisBoundariesData(scaling=1.01),
         y=AxisBoundariesData(
             axis_min=0,
             min_is_smallest=True,
@@ -493,20 +464,11 @@ def get_final_key_size_plot(
         ),
     )
 
-    colors: dict[Recordable, str] = kwargs.get("colors")
-    if colors is None:
-        colors = {}
-
+    colors: dict[type[Recordable], str] = kwargs.get("colors", {})
     theoretical_functions: dict[
-        DistributionProtocol, Callable[[Number], Number]
-    ] = kwargs.get("theoretical_functions")
-    if theoretical_functions is None:
-        theoretical_functions = {}
-
-    renaming: dict[Recordable, str] = kwargs.get("renaming")
-    if renaming is None:
-        renaming = {}
-
+        type[DistributionProtocol], Callable[[Number], Number]
+    ] = kwargs.get("theoretical_functions", {})
+    renaming: dict[type[Recordable], str] = kwargs.get("renaming", {})
     all_amp_infos = db.amplification[
         db.amplification[AmpCols.PROTOCOL_NAME]
         == amplification_protocol.get_name()
@@ -546,7 +508,7 @@ def get_final_key_size_plot(
             )
             & (
                 db.distribution_params[DistParamsCols.NAME]
-                == len_param_names[dist_prot]
+                == key_len_params[dist_prot]
             )
             & (
                 db.distribution_params[DistParamsCols.VALUE]
@@ -564,7 +526,7 @@ def get_final_key_size_plot(
                     run_infos[RunCols.ID]
                 )
             )
-            & (db.environment_params[EnvParamsCols.NAME] == prob_param_name)
+            & (db.environment_params[EnvParamsCols.NAME] == env_prob_param)
         ]
 
         rec_infos = all_rec_infos[
@@ -621,17 +583,9 @@ def get_final_key_size_plot(
             )
         ]
 
-        color = "r"
-        if dist_prot in colors:
-            color = colors[dist_prot]
-
-        dist_prot_name = dist_prot.get_name()
-        if dist_prot in renaming:
-            dist_prot_name = renaming[dist_prot]
-
-        theoretical = None
-        if dist_prot in theoretical_functions:
-            theoretical = theoretical_functions[dist_prot]
+        color = colors.get(dist_prot, "r")
+        dist_prot_name = renaming.get(dist_prot, dist_prot.get_name())
+        theoretical = theoretical_functions.get(dist_prot, None)
 
         add_means_and_standard_deviations_to_plot(
             ax,
@@ -670,14 +624,14 @@ def get_final_key_size_plot(
 
 def get_final_key_rate_plot(
     db: DataBase,
-    amplification_protocol: AmplificationProtocol,
-    reconciliation_protocol: ReconciliationProtocol,
-    environment: Environment,
-    distribution_protocols: list[DistributionProtocol],
-    prob_param_name: str,
-    len_param_names: dict[DistributionProtocol, str],
+    amplification_protocol: type[AmplificationProtocol],
+    reconciliation_protocol: type[ReconciliationProtocol],
+    environment: type[Environment],
+    distribution_protocols: list[type[DistributionProtocol]],
+    env_prob_param: str,
+    key_len_params: dict[type[DistributionProtocol], str],
     target_key_length: int,
-    **kwargs,
+    **kwargs: dict[str, Any],
 ) -> tuple[Axes, Figure]:
     """
     TODO : COMPLETE
@@ -689,7 +643,7 @@ def get_final_key_rate_plot(
     :param distribution_protocols: The list of the names of the protocol to
         plot. Will be used to find the data inside the db and the other
         inputs.
-    :type distribution_protocols: list[str]
+    :type distribution_protocols: list[DistributionProtocol]
     :param environments: The list of
     :param len_param_name: The name of the parameter that sets the key
         length during the distribution. IMPORTANT - Must be defined for all
@@ -708,7 +662,7 @@ def get_final_key_rate_plot(
     fig, ax = plt.subplots()
 
     boundaries = PlotBoundariesData(
-        x=AxisBoundariesData(axis_min=0, min_is_smallest=True, scaling=1.01),
+        x=AxisBoundariesData(scaling=1.01),
         y=AxisBoundariesData(
             axis_min=0,
             min_is_smallest=True,
@@ -716,19 +670,11 @@ def get_final_key_rate_plot(
         ),
     )
 
-    colors: dict[Recordable, str] = kwargs.get("colors")
-    if colors is None:
-        colors = {}
-
+    colors: dict[type[Recordable], str] = kwargs.get("colors", {})
     theoretical_functions: dict[
-        DistributionProtocol, Callable[[Number], Number]
-    ] = kwargs.get("theoretical_functions")
-    if theoretical_functions is None:
-        theoretical_functions = {}
-
-    renaming: dict[Recordable, str] = kwargs.get("renaming")
-    if renaming is None:
-        renaming = {}
+        type[DistributionProtocol], Callable[[Number], Number]
+    ] = kwargs.get("theoretical_functions", {})
+    renaming: dict[type[Recordable], str] = kwargs.get("renaming", {})
 
     all_amp_infos = db.amplification[
         db.amplification[AmpCols.PROTOCOL_NAME]
@@ -769,7 +715,7 @@ def get_final_key_rate_plot(
             )
             & (
                 db.distribution_params[DistParamsCols.NAME]
-                == len_param_names[dist_prot]
+                == key_len_params[dist_prot]
             )
             & (
                 db.distribution_params[DistParamsCols.VALUE]
@@ -787,7 +733,7 @@ def get_final_key_rate_plot(
                     run_infos[RunCols.ID]
                 )
             )
-            & (db.environment_params[EnvParamsCols.NAME] == prob_param_name)
+            & (db.environment_params[EnvParamsCols.NAME] == env_prob_param)
         ]
 
         rec_infos = all_rec_infos[
@@ -845,17 +791,9 @@ def get_final_key_rate_plot(
             )
         ]
 
-        color = "r"
-        if dist_prot in colors:
-            color = colors[dist_prot]
-
-        dist_prot_name = dist_prot.get_name()
-        if dist_prot in renaming:
-            dist_prot_name = renaming[dist_prot]
-
-        theoretical = None
-        if dist_prot in theoretical_functions:
-            theoretical = theoretical_functions[dist_prot]
+        color = colors.get(dist_prot, "r")
+        dist_prot_name = renaming.get(dist_prot, dist_prot.get_name())
+        theoretical = theoretical_functions.get(dist_prot, None)
 
         add_means_and_standard_deviations_to_plot(
             ax,
@@ -886,6 +824,125 @@ def get_final_key_rate_plot(
     ax.set_ylim(*boundaries.get_y_boundaries())
     ax.set_xlabel(r"Environment probability $(p)$")
     ax.set_ylabel(r"Final key rate $(r)$")
+    ax.grid(True, linestyle="--")
+    ax.legend()
+
+    return ax, fig
+
+
+def get_plot_evolution_bad_key_post_reconciliation(
+    db: DataBase,
+    reconciliation_protocol: type[ReconciliationProtocol],
+    environment: type[Environment],
+    distribution_protocols: list[type[DistributionProtocol]],
+    env_prob_param: str,
+    key_len_params: dict[type[DistributionProtocol], str],
+    targeted_key_len: InterruptedError,
+    **kwargs: dict[str, Any],
+) -> tuple[Axes, Figure]:
+    fig, ax = plt.subplots()
+
+    boundaries = PlotBoundariesData(
+        x=AxisBoundariesData(scaling=1.01),
+        y=AxisBoundariesData(
+            axis_min=-0.01,
+            is_min_fix=True,
+            min_is_smallest=True,
+            axis_max=0.05,
+        ),
+    )
+    colors: dict[type[Recordable], str] = kwargs.get("colors", {})
+    renaming: dict[type[Recordable], str] = kwargs.get("renaming", {})
+
+    chosen_rec_infos = db.reconciliation[
+        db.reconciliation[RecCols.PROTOCOL_NAME]
+        == reconciliation_protocol.get_name()
+    ]
+
+    chosen_run_info = db.run[
+        (db.run[RunCols.ID].isin(chosen_rec_infos[RecCols.RUN_ID]))
+        & (db.run[RunCols.ENVIRONMENT_NAME] == environment.get_name())
+    ]
+
+    chosen_run_probs = db.environment_params[
+        db.environment_params[EnvParamsCols.RUN_ID].isin(
+            chosen_run_info[RunCols.ID]
+        )
+        & (db.environment_params[EnvParamsCols.NAME] == env_prob_param)
+    ]
+
+    for dist_prot in distribution_protocols:
+        prot_runs = chosen_run_info[
+            chosen_run_info[RunCols.PROTOCOL_NAME] == dist_prot.get_name()
+        ]
+
+        ids_run_correct_len = db.distribution_params[
+            (
+                db.distribution_params[DistParamsCols.RUN_ID].isin(
+                    prot_runs[RunCols.ID]
+                )
+            )
+            & (
+                db.distribution_params[DistParamsCols.NAME]
+                == key_len_params[dist_prot]
+            )
+            & (
+                db.distribution_params[DistParamsCols.VALUE]
+                == targeted_key_len
+            )
+        ][DistParamsCols.RUN_ID].unique()
+
+        if len(ids_run_correct_len) == 0:
+            continue
+
+        env_probs_correct_len = chosen_run_probs[
+            chosen_run_probs[EnvParamsCols.RUN_ID].isin(ids_run_correct_len)
+        ]
+
+        all_env_probs = env_probs_correct_len[EnvParamsCols.VALUE].unique()
+        all_env_probs.sort()
+
+        remaining_error_counts = []
+
+        for p in all_env_probs:
+            run_ids_correct_prob = env_probs_correct_len[
+                (env_probs_correct_len[EnvParamsCols.VALUE] == p)
+            ][EnvParamsCols.RUN_ID]
+            rec_correct_probs = chosen_rec_infos[
+                chosen_rec_infos[RecCols.RUN_ID].isin(run_ids_correct_prob)
+            ]
+            remaining_error_counts.append(
+                (
+                    p,
+                    sum(
+                        a != b
+                        for a, b in zip(
+                            rec_correct_probs[RecCols.ALICE_KEY],
+                            rec_correct_probs[RecCols.BOB_KEY],
+                        )
+                    ),
+                )
+            )
+
+        color = colors.get(dist_prot, "r")
+        prot_name = renaming.get(dist_prot, dist_prot.get_name())
+
+        add_means_and_standard_deviations_to_plot(
+            ax,
+            boundaries,
+            remaining_error_counts,
+            errorbar_color=color,
+            errorbar_ecolor=color,
+            errorbar_label=f"{prot_name} data",
+            errorbar_fmt="o",
+            plot_color=color,
+            plot_linestyle="-.",
+        )
+
+    ax.set_xlim(*boundaries.get_x_boundaries())
+    ax.set_ylim(*boundaries.get_y_boundaries())
+    ax.set_xlabel(r"Environment probability $(p)$")
+    ax.set_ylabel(r"Number of invalid key")
     ax.grid(True, linestyle="--")
     ax.legend()
 

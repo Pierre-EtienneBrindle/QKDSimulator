@@ -49,6 +49,7 @@ from src.visualisation import (
     get_error_rate_plot,
     get_final_key_size_plot,
     get_final_key_rate_plot,
+    get_plot_evolution_bad_key_post_reconciliation,
 )
 
 
@@ -512,7 +513,6 @@ def main():
     ]
 
     for env, prob_param in list_envs_param:
-        continue
         _, fig = get_error_rate_plot(
             db,
             env,
@@ -550,7 +550,7 @@ def main():
         )
         plt.close()
 
-        _, fig = get_final_key_size_plot(
+        _, fig = get_final_key_rate_plot(
             db,
             ToeplitzAmplificationProtocol,
             CascadeProtocol,
@@ -571,24 +571,25 @@ def main():
         )
         plt.close()
 
-    tom_runs = db.run[
-        (
-            db.run[RunCols.PROTOCOL_NAME]
-            == TomamichelEtAlKeyDistribution.get_name()
+        _, fig = get_plot_evolution_bad_key_post_reconciliation(
+            db,
+            CascadeProtocol,
+            env,
+            dist_protocols,
+            prob_param,
+            key_length_params,
+            max(TARGETED_KEY_LENGTHS),
+            colors=colors,
+            renaming=renaming,
         )
-        & (
-            db.run[RunCols.ENVIRONMENT_NAME]
-            == NoiselessEnvironment.get_name()
+        if fig is None:
+            continue
+
+        fig.savefig(
+            figures_folder_path
+            / f"{CascadeProtocol.get_name()}_{env.get_name()}_bad_count.pdf"
         )
-    ]
-
-    info_to_plot = [
-        (id, err)
-        for id, err in zip(tom_runs[RunCols.ID], tom_runs[RunCols.ERROR_RATE])
-    ]
-
-    plt.scatter([x[0] for x in info_to_plot], [x[1] for x in info_to_plot])
-    plt.show()
+        plt.close()
 
 
 if __name__ == "__main__":

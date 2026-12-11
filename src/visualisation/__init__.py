@@ -6,6 +6,7 @@ from .plots import (
     get_key_rate_before_reconciliation_plot,
     get_final_key_size_plot,
     get_final_key_rate_plot,
+    get_plot_evolution_bad_key_post_reconciliation,
 )
 
 __all__ = [
@@ -15,4 +16,5 @@ __all__ = [
     "get_key_rate_before_reconciliation_plot",
     "get_final_key_size_plot",
     "get_final_key_rate_plot",
+    "get_plot_evolution_bad_key_post_reconciliation",
 ]
