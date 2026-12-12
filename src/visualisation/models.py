@@ -7,8 +7,8 @@ class AxisBoundariesData:
     is_min_fix: bool
     is_max_fix: bool
     scaling: float
-    min_is_smallest: bool
-    max_is_biggest: bool
+    show_bellow_min: bool
+    show_bellow_max: bool
 
     def __init__(
         self,
@@ -17,16 +17,16 @@ class AxisBoundariesData:
         is_min_fix: bool = False,
         is_max_fix: bool = False,
         scaling: float = 1.1,
-        min_is_smallest: bool = False,
-        max_is_biggest: bool = False,
+        show_bellow_min: bool = True,
+        show_above_max: bool = True,
     ):
         self.axis_min = axis_min
         self.axis_max = axis_max
         self.is_min_fix = is_min_fix
         self.is_max_fix = is_max_fix
         self.scaling = scaling
-        self.min_is_smallest = min_is_smallest
-        self.max_is_biggest = max_is_biggest
+        self.show_bellow_min = show_bellow_min
+        self.show_bellow_max = show_above_max
 
     def update(
         self,
@@ -46,11 +46,11 @@ class AxisBoundariesData:
         delta = self.get_delta() * self.scaling
 
         bound_min = center - delta / 2
-        if self.min_is_smallest:
+        if not self.show_bellow_min:
             bound_min = self.axis_min
 
         bound_max = center + delta / 2
-        if self.max_is_biggest:
+        if not self.show_bellow_max:
             bound_max = self.axis_max
         return bound_min, bound_max
 

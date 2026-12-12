@@ -24,6 +24,8 @@ from src.record_management import Recordable
 from src.reconciliation import ReconciliationProtocol
 from src.amplification import AmplificationProtocol
 
+FIG_RATIO_FIGSIZE = (7, 5)
+
 
 def add_means_and_standard_deviations_to_plot(
     ax: Axes,
@@ -162,7 +164,7 @@ def get_key_rate_before_reconciliation_plot(
         protocols.
     :return: The axis and the figure of the corresponding plot
     :rtype: tuple[Axes, Figure]"""
-    fig, ax = plt.subplots()
+    fig, ax = plt.subplots(figsize=FIG_RATIO_FIGSIZE)
 
     boundaries = PlotBoundariesData()
 
@@ -286,11 +288,14 @@ def get_error_rate_plot(
     colors: dict[type[Recordable], str] = kwargs.get("colors", {})
     renaming: dict[type[Recordable], str] = kwargs.get("renaming", {})
 
-    fig, ax = plt.subplots()
+    fig, ax = plt.subplots(figsize=FIG_RATIO_FIGSIZE)
 
     boundaries = PlotBoundariesData(
         x=AxisBoundariesData(scaling=1.01),
-        y=AxisBoundariesData(axis_min=0, min_is_smallest=True),
+        y=AxisBoundariesData(
+            axis_min=0,
+            show_bellow_min=False,
+        ),
     )
 
     for dist_prot in distribution_protocols:
@@ -408,7 +413,7 @@ def get_error_rate_plot(
 
     ax.set_xlim(*boundaries.get_x_boundaries())
     ax.set_ylim(*boundaries.get_y_boundaries())
-    ax.set_xlabel(r"Environment probability $(p)$")
+    ax.set_xlabel(r"Noise parameter $(p)$")
     ax.set_ylabel(r"Error rate $(\delta)$")
     ax.grid(True, linestyle="--")
     ax.legend()
@@ -453,13 +458,13 @@ def get_final_key_size_plot(
         plot. If it's not defined, defaults to the name in protocols.
     :return: The axis and the figure of the corresponding plot
     :rtype: tuple[Axes, Figure]"""
-    fig, ax = plt.subplots()
+    fig, ax = plt.subplots(figsize=FIG_RATIO_FIGSIZE)
 
     boundaries = PlotBoundariesData(
         x=AxisBoundariesData(scaling=1.01),
         y=AxisBoundariesData(
             axis_min=0,
-            min_is_smallest=True,
+            show_bellow_min=False,
             is_min_fix=True,
         ),
     )
@@ -614,7 +619,7 @@ def get_final_key_size_plot(
 
     ax.set_xlim(*boundaries.get_x_boundaries())
     ax.set_ylim(*boundaries.get_y_boundaries())
-    ax.set_xlabel(r"Environment probability $(p)$")
+    ax.set_xlabel(r"Noise parameter $(p)$")
     ax.set_ylabel(r"Final key size $(l)$")
     ax.grid(True, linestyle="--")
     ax.legend()
@@ -659,13 +664,13 @@ def get_final_key_rate_plot(
         plot. If it's not defined, defaults to the name in protocols.
     :return: The axis and the figure of the corresponding plot
     :rtype: tuple[Axes, Figure]"""
-    fig, ax = plt.subplots()
+    fig, ax = plt.subplots(figsize=FIG_RATIO_FIGSIZE)
 
     boundaries = PlotBoundariesData(
         x=AxisBoundariesData(scaling=1.01),
         y=AxisBoundariesData(
             axis_min=0,
-            min_is_smallest=True,
+            show_bellow_min=False,
             is_min_fix=True,
         ),
     )
@@ -822,127 +827,8 @@ def get_final_key_rate_plot(
 
     ax.set_xlim(*boundaries.get_x_boundaries())
     ax.set_ylim(*boundaries.get_y_boundaries())
-    ax.set_xlabel(r"Environment probability $(p)$")
+    ax.set_xlabel(r"Noise parameter $(p)$")
     ax.set_ylabel(r"Final key rate $(r)$")
-    ax.grid(True, linestyle="--")
-    ax.legend()
-
-    return ax, fig
-
-
-def get_plot_evolution_bad_key_post_reconciliation(
-    db: DataBase,
-    reconciliation_protocol: type[ReconciliationProtocol],
-    environment: type[Environment],
-    distribution_protocols: list[type[DistributionProtocol]],
-    env_prob_param: str,
-    key_len_params: dict[type[DistributionProtocol], str],
-    targeted_key_len: InterruptedError,
-    **kwargs: dict[str, Any],
-) -> tuple[Axes, Figure]:
-    fig, ax = plt.subplots()
-
-    boundaries = PlotBoundariesData(
-        x=AxisBoundariesData(scaling=1.01),
-        y=AxisBoundariesData(
-            axis_min=-0.01,
-            is_min_fix=True,
-            min_is_smallest=True,
-            axis_max=0.05,
-        ),
-    )
-    colors: dict[type[Recordable], str] = kwargs.get("colors", {})
-    renaming: dict[type[Recordable], str] = kwargs.get("renaming", {})
-
-    chosen_rec_infos = db.reconciliation[
-        db.reconciliation[RecCols.PROTOCOL_NAME]
-        == reconciliation_protocol.get_name()
-    ]
-
-    chosen_run_info = db.run[
-        (db.run[RunCols.ID].isin(chosen_rec_infos[RecCols.RUN_ID]))
-        & (db.run[RunCols.ENVIRONMENT_NAME] == environment.get_name())
-    ]
-
-    chosen_run_probs = db.environment_params[
-        db.environment_params[EnvParamsCols.RUN_ID].isin(
-            chosen_run_info[RunCols.ID]
-        )
-        & (db.environment_params[EnvParamsCols.NAME] == env_prob_param)
-    ]
-
-    for dist_prot in distribution_protocols:
-        prot_runs = chosen_run_info[
-            chosen_run_info[RunCols.PROTOCOL_NAME] == dist_prot.get_name()
-        ]
-
-        ids_run_correct_len = db.distribution_params[
-            (
-                db.distribution_params[DistParamsCols.RUN_ID].isin(
-                    prot_runs[RunCols.ID]
-                )
-            )
-            & (
-                db.distribution_params[DistParamsCols.NAME]
-                == key_len_params[dist_prot]
-            )
-            & (
-                db.distribution_params[DistParamsCols.VALUE]
-                == targeted_key_len
-            )
-        ][DistParamsCols.RUN_ID].unique()
-
-        if len(ids_run_correct_len) == 0:
-            continue
-
-        env_probs_correct_len = chosen_run_probs[
-            chosen_run_probs[EnvParamsCols.RUN_ID].isin(ids_run_correct_len)
-        ]
-
-        all_env_probs = env_probs_correct_len[EnvParamsCols.VALUE].unique()
-        all_env_probs.sort()
-
-        remaining_error_counts = []
-
-        for p in all_env_probs:
-            run_ids_correct_prob = env_probs_correct_len[
-                (env_probs_correct_len[EnvParamsCols.VALUE] == p)
-            ][EnvParamsCols.RUN_ID]
-            rec_correct_probs = chosen_rec_infos[
-                chosen_rec_infos[RecCols.RUN_ID].isin(run_ids_correct_prob)
-            ]
-            remaining_error_counts.append(
-                (
-                    p,
-                    sum(
-                        a != b
-                        for a, b in zip(
-                            rec_correct_probs[RecCols.ALICE_KEY],
-                            rec_correct_probs[RecCols.BOB_KEY],
-                        )
-                    ),
-                )
-            )
-
-        color = colors.get(dist_prot, "r")
-        prot_name = renaming.get(dist_prot, dist_prot.get_name())
-
-        add_means_and_standard_deviations_to_plot(
-            ax,
-            boundaries,
-            remaining_error_counts,
-            errorbar_color=color,
-            errorbar_ecolor=color,
-            errorbar_label=f"{prot_name} data",
-            errorbar_fmt="o",
-            plot_color=color,
-            plot_linestyle="-.",
-        )
-
-    ax.set_xlim(*boundaries.get_x_boundaries())
-    ax.set_ylim(*boundaries.get_y_boundaries())
-    ax.set_xlabel(r"Environment probability $(p)$")
-    ax.set_ylabel(r"Number of invalid key")
     ax.grid(True, linestyle="--")
     ax.legend()
 
