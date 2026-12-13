@@ -19,7 +19,7 @@ classDiagram
             class System{
                 +DensityMatrix state
                 +List~String~ labels
-                +add_qbits(List~String~ labels) None
+                +add_qubits(List~String~ labels) None
                 +evolve(Kraus channel, List~String~ qargs) None
             }
         }
@@ -41,7 +41,7 @@ classDiagram
                 +get_name()* String
                 +get_all_param_and_values()* List~[String, Any]~
                 +compute_eve_bits_from_measurements(List~String~ measurements, List~String~ labels)* String
-                +apply_environment_after_segment(System system, int segment, List~String~ transmitted_qbits)* System
+                +apply_environment_after_segment(System system, int segment, List~String~ transmitted_qubits)* System
             }
         }
     }

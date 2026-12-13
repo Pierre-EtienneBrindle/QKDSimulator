@@ -12,13 +12,13 @@ class GenDistParams(StrEnum):
 
 
 class DepolarizingParams(StrEnum):
-    """Names of the parameters of the single qbit depolarizing channel"""
+    """Names of the parameters of the single qubit depolarizing channel"""
 
     PROBABILITY = auto()
 
 
 class AmplitudeDampingParams(StrEnum):
-    """Names of the parameters of the single qbit amplitude damping
+    """Names of the parameters of the single qubit amplitude damping
     channel"""
 
     PROBABILITY = auto()
@@ -31,8 +31,8 @@ class BB84Params(StrEnum):
     RANDOM_SEED = auto()
 
 
-class BB84QbitLabels(StrEnum):
-    """Names of the qbit in the BB84 key distribution protocol"""
+class BB84QubitLabels(StrEnum):
+    """Names of the qubit in the BB84 key distribution protocol"""
 
     ALICE_BIT_CHOICE = auto()
     ALICE_BASE_CHOICE = auto()
@@ -48,7 +48,7 @@ class BB84EveParams(StrEnum):
 
 
 class BB84EveQubitLabels(StrEnum):
-    """Names of the qbit added by Eve in the BB84 key distribution protocol"""
+    """Names of the qubit added by Eve in the BB84 key distribution protocol"""
 
     EVE_COPY = auto()
     EVE_BASE_CHOICE = auto()
@@ -63,7 +63,7 @@ class TomamichelEtAlParams(StrEnum):
     RANDOM_SEED = auto()
 
 
-class TomamichelEtAlQbitLabels(StrEnum):
+class TomamichelEtAlQubitLabels(StrEnum):
     """Names of the different qubit of the Tomamichel et al. QKD protocol"""
 
     ALICE_BIT_CHOICE = auto()
@@ -82,7 +82,7 @@ class TomamichelEtAlEveParams(StrEnum):
 
 
 class TomamichelEtAlEveQubitLabels(StrEnum):
-    """Names of the qbit added by Eve in the Tomamichel et al. QKD protocol"""
+    """Names of the qubit added by Eve in the Tomamichel et al. QKD protocol"""
 
     EVE_COPY = auto()
     EVE_BASE_CHOICE = auto()

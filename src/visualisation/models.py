@@ -1,7 +1,9 @@
-"""Data container to help with setting up a graph"""
+"""Data containers to help with setting up a matplotlib plot"""
 
 
 class AxisBoundariesData:
+    """Class representing the boundary conditions on a plot's axis"""
+
     axis_min: float
     axis_max: float
     is_min_fix: bool
@@ -33,15 +35,31 @@ class AxisBoundariesData:
         new_min: float,
         new_max: float,
     ) -> None:
+        """Updates the axis boundary condition based on the input and the
+        conditions set at instantiation.
+
+        :param new_min: A potentiel new minimal value
+        :type new_min: float
+        :param new_max: A potential new maximum value
+        :type new_max: float"""
         if not self.is_min_fix:
             self.axis_min = min(self.axis_min, new_min)
         if not self.is_max_fix:
             self.axis_max = max(self.axis_max, new_max)
 
     def get_delta(self) -> float:
+        """Computes the difference between the minimum and the maximum value.
+
+        :return: The difference between max and min.
+        :rtype: float
+        """
         return self.axis_max - self.axis_min
 
     def get_boundaries(self) -> tuple[float, float]:
+        """Finds the axi's boundary based on the conditions
+
+        :return: The min value and the max value of the graph
+        :rtype: tuple[float,float]"""
         center = (self.axis_min + self.axis_max) / 2
         delta = self.get_delta() * self.scaling
 
@@ -55,7 +73,9 @@ class AxisBoundariesData:
         return bound_min, bound_max
 
 
-class PlotBoundariesData:
+class Plot2DBoundariesData:
+    "Class representing the condition on the the axis of a 2D plot"
+
     x: AxisBoundariesData
     y: AxisBoundariesData
 
@@ -70,17 +90,43 @@ class PlotBoundariesData:
         min_y: float,
         max_y: float,
     ) -> None:
+        """The new values for the min/max of the x/y axes
+
+        :param min_x: A new value for the minimum of the x axis
+        :type min_x: float
+        :param max_x: A new value for the maximum of the x axis
+        :type max_x: float
+        :param min_y: A new value for the minimum of the y axis
+        :type min_y: float
+        :param max_y: A new value for the maximum of the y axis
+        :type max_y: float"""
         self.x.update(min_x, max_x)
         self.y.update(min_y, max_y)
 
     def get_delta_x(self) -> float:
+        """Computes de distance from the minimum to the maximum of the x axis.
+
+        :return: The difference between x.max and x.min
+        :rtype: float"""
         return self.x.get_delta()
 
     def get_x_boundaries(self) -> tuple[float, float]:
+        """Finds the x axi's boundary based on the conditions
+
+        :return: The min value and the max value of the plot's x axis
+        :rtype: tuple[float,float]"""
         return self.x.get_boundaries()
 
     def get_delta_y(self) -> float:
+        """Computes de distance from the minimum to the maximum of the y axis.
+
+        :return: The difference between y.max and y.min
+        :rtype: float"""
         return self.y.get_delta()
 
     def get_y_boundaries(self) -> tuple[float, float]:
+        """Finds the y axi's boundary based on the conditions
+
+        :return: The min value and the max value of the plot's y axis
+        :rtype: tuple[float,float]"""
         return self.y.get_boundaries()

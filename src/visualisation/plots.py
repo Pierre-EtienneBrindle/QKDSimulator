@@ -17,7 +17,7 @@ from src.data_management import (
     RecCols,
     AmpCols,
 )
-from src.visualisation.models import PlotBoundariesData, AxisBoundariesData
+from src.visualisation.models import Plot2DBoundariesData, AxisBoundariesData
 from src.execution import decompress_string
 from src.distribution import DistributionProtocol, Environment, GenDistParams
 from src.record_management import Recordable
@@ -26,10 +26,18 @@ from src.amplification import AmplificationProtocol
 
 FIG_RATIO_FIGSIZE = (7, 5)
 
+ERROR_BAR_PREFIX = "errorbar_"
+PLOT_PREFIX = "plot_"
+
+RUN_SUFFIX = "_run"
+ENV_SUFFIX = "_env"
+REC_SUFFIX = "_rec"
+AMP_SUFFIX = "_amp"
+
 
 def add_means_and_standard_deviations_to_plot(
     ax: Axes,
-    boundaries: PlotBoundariesData,
+    boundaries: Plot2DBoundariesData,
     data: list[tuple[Number, Number]],
     **kwargs: dict[str, Any],
 ) -> None:
@@ -47,13 +55,11 @@ def add_means_and_standard_deviations_to_plot(
     :type data: list[tuple[Number, Number]]
     :param kwargs: (OPTIONAL) Extra parameters to give to matplotlib for the
         different plots. IMPORTANT - write the name of the plot first, then
-        the parameter. For more info see matplotlib.pyplot.plot's and matplotlib.pyplot.errorbar's
-        documentations.
+        the parameter. For more info see matplotlib.pyplot.plot's and
+        matplotlib.pyplot.errorbar's documentations.
     :type kwargs: dict[str,Any]
     :rtype: None
     """
-    ERROR_BAR_OVERHEAD = "errorbar_"
-    PLOT_OVERHEAD = "plot_"
 
     categorized: dict[int, list[float]] = {}
     for n, rate in data:
@@ -65,15 +71,15 @@ def add_means_and_standard_deviations_to_plot(
     deviations = np.array([np.std(categorized[x]) for x in xs])
 
     errorbar_params: dict[str, Any] = {
-        k[len(ERROR_BAR_OVERHEAD) :]: v
+        k[len(ERROR_BAR_PREFIX) :]: v
         for k, v in kwargs.items()
-        if k[: len(ERROR_BAR_OVERHEAD)] == ERROR_BAR_OVERHEAD
+        if k[: len(ERROR_BAR_PREFIX)] == ERROR_BAR_PREFIX
     }
 
     plot_params: dict[str, Any] = {
-        k[len(PLOT_OVERHEAD) :]: v
+        k[len(PLOT_PREFIX) :]: v
         for k, v in kwargs.items()
-        if k[: len(PLOT_OVERHEAD)] == PLOT_OVERHEAD
+        if k[: len(PLOT_PREFIX)] == PLOT_PREFIX
     }
 
     ax.errorbar(xs, means, yerr=deviations, **errorbar_params)
@@ -89,7 +95,7 @@ def add_means_and_standard_deviations_to_plot(
 
 def add_smooth_function_to_plot(
     ax: Axes,
-    boundaries: PlotBoundariesData,
+    boundaries: Plot2DBoundariesData,
     points: list[Number],
     min_nb_points: int,
     func: Callable[[Number], Number],
@@ -166,7 +172,7 @@ def get_key_rate_before_reconciliation_plot(
     :rtype: tuple[Axes, Figure]"""
     fig, ax = plt.subplots(figsize=FIG_RATIO_FIGSIZE)
 
-    boundaries = PlotBoundariesData()
+    boundaries = Plot2DBoundariesData()
 
     colors: dict[type[Recordable], str] = kwargs.get("colors", {})
     theoretical_functions: dict[
@@ -203,8 +209,8 @@ def get_key_rate_before_reconciliation_plot(
         )
 
         points = [
-            (length, len(decompress_string(key)) / nb_qbits)
-            for nb_qbits, key, length in zip(
+            (length, len(decompress_string(key)) / nb_qubits)
+            for nb_qubits, key, length in zip(
                 merged[RunCols.NUM_ITERATIONS],
                 merged[RunCols.ALICE_KEY],
                 merged[DistParamsCols.VALUE],
@@ -290,7 +296,7 @@ def get_error_rate_plot(
 
     fig, ax = plt.subplots(figsize=FIG_RATIO_FIGSIZE)
 
-    boundaries = PlotBoundariesData(
+    boundaries = Plot2DBoundariesData(
         x=AxisBoundariesData(scaling=1.01),
         y=AxisBoundariesData(
             axis_min=0,
@@ -340,12 +346,9 @@ def get_error_rate_plot(
             how="left",
         )
 
-        computed_error_rate = [
-            (p, error_rate)
-            for p, error_rate in zip(
-                merged[EnvParamsCols.VALUE], merged[RunCols.ERROR_RATE]
-            )
-        ]
+        computed_error_rate = list(
+            zip(merged[EnvParamsCols.VALUE], merged[RunCols.ERROR_RATE])
+        )
 
         dist_prot_name = renaming.get(dist_prot, dist_prot.get_name())
         color = colors.get(dist_prot, "r")
@@ -403,7 +406,7 @@ def get_error_rate_plot(
             boundaries,
             [p[0] for p in computed_error_rate],
             100,
-            lambda x: prot_max_error_rate,
+            lambda x, p=prot_max_error_rate: p,
             label=dist_prot_name
             + r" $\delta_{max}$ = "
             + f"${prot_max_error_rate}$",
@@ -453,14 +456,15 @@ def get_final_key_size_plot(
     :keyword dict[str,str] colors: The colors to use for each protocol. If
         it's ot defined for a protocol, defaults to red.
     :keyword dict[str,Callable[Number],Number] theoretical_functions: The
-        theoretical functions of the key rate in terms of the key length parameter. If it's not defined for a protocol, defaults to None.
+        theoretical functions of the key rate in terms of the key length
+        parameter. If it's not defined for a protocol, defaults to None.
     :keyword dict[str,str] renaming: The name to use for the labels of the
         plot. If it's not defined, defaults to the name in protocols.
     :return: The axis and the figure of the corresponding plot
     :rtype: tuple[Axes, Figure]"""
     fig, ax = plt.subplots(figsize=FIG_RATIO_FIGSIZE)
 
-    boundaries = PlotBoundariesData(
+    boundaries = Plot2DBoundariesData(
         x=AxisBoundariesData(scaling=1.01),
         y=AxisBoundariesData(
             axis_min=0,
@@ -546,10 +550,6 @@ def get_final_key_size_plot(
         if len(run_infos) == 0 or len(env_probs) == 0 or len(amp_infos) == 0:
             continue
 
-        RUN_SUFFIX = "_run"
-        ENV_SUFFIX = "_env"
-        REC_SUFFIX = "_rec"
-        AMP_SUFFIX = "_amp"
         run_infos = run_infos.add_suffix(RUN_SUFFIX)
         env_probs = env_probs.add_suffix(ENV_SUFFIX)
         rec_infos = rec_infos.add_suffix(REC_SUFFIX)
@@ -659,14 +659,15 @@ def get_final_key_rate_plot(
     :keyword dict[str,str] colors: The colors to use for each protocol. If
         it's ot defined for a protocol, defaults to red.
     :keyword dict[str,Callable[Number],Number] theoretical_functions: The
-        theoretical functions of the key rate in terms of the key length parameter. If it's not defined for a protocol, defaults to None.
+        theoretical functions of the key rate in terms of the key length
+        parameter. If it's not defined for a protocol, defaults to None.
     :keyword dict[str,str] renaming: The name to use for the labels of the
         plot. If it's not defined, defaults to the name in protocols.
     :return: The axis and the figure of the corresponding plot
     :rtype: tuple[Axes, Figure]"""
     fig, ax = plt.subplots(figsize=FIG_RATIO_FIGSIZE)
 
-    boundaries = PlotBoundariesData(
+    boundaries = Plot2DBoundariesData(
         x=AxisBoundariesData(scaling=1.01),
         y=AxisBoundariesData(
             axis_min=0,
@@ -753,10 +754,6 @@ def get_final_key_rate_plot(
         if len(run_infos) == 0 or len(env_probs) == 0 or len(amp_infos) == 0:
             continue
 
-        RUN_SUFFIX = "_run"
-        ENV_SUFFIX = "_env"
-        REC_SUFFIX = "_rec"
-        AMP_SUFFIX = "_amp"
         run_infos = run_infos.add_suffix(RUN_SUFFIX)
         env_probs = env_probs.add_suffix(ENV_SUFFIX)
         rec_infos = rec_infos.add_suffix(REC_SUFFIX)

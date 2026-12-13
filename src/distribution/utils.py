@@ -12,8 +12,8 @@ def binary_entropy(prob: float) -> float:
     :return: The entropy
     :rtype: float
     """
-    if prob < 0:
-        raise ValueError("Invalide probability")
+    if prob < 0 or prob > 1:
+        raise ValueError("Invalid probability")
     if prob == 0:
         return 0
     if prob >= 0.5:

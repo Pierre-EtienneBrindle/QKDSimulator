@@ -13,8 +13,8 @@ from src.distribution import (
     BB84KeyDistribution,
     TomamichelEtAlKeyDistribution,
     NoiselessEnvironment,
-    SingleQbitAmplitudeDamping,
-    SingleQbitDepolarization,
+    SingleQubitAmplitudeDamping,
+    SingleQubitDepolarization,
     BB84Eve,
     TomamichelEtAlEve,
     TomamichelEtAlParams,
@@ -67,15 +67,15 @@ KEY_LENGTH_PARAMS: dict[type[DistributionProtocol] : str] = {
 
 ALL_ENVIRONMENTS: list[type[Environment]] = [
     NoiselessEnvironment,
-    SingleQbitAmplitudeDamping,
-    SingleQbitDepolarization,
+    SingleQubitAmplitudeDamping,
+    SingleQubitDepolarization,
     BB84Eve,
     TomamichelEtAlEve,
 ]
 
 ENVIRONMENT_PROB_PARAMS: dict[type[Environment] : str] = {
-    SingleQbitDepolarization: DepolarizingParams.PROBABILITY,
-    SingleQbitAmplitudeDamping: AmplitudeDampingParams.PROBABILITY,
+    SingleQubitDepolarization: DepolarizingParams.PROBABILITY,
+    SingleQubitAmplitudeDamping: AmplitudeDampingParams.PROBABILITY,
     TomamichelEtAlEve: TomamichelEtAlEveParams.ATTACK_PROBABILITY,
     BB84Eve: BB84EveParams.ATTACK_PROBABILITY,
 }
@@ -212,15 +212,15 @@ def simulate_BB84_with_Eve(
 def simulate_BB84_with_amplitude_damping(
     rng: np.random.Generator, db: DataBase, db_folder_path: Path
 ):
-    """Simulates the BB84 with single qbit amplitude damping"""
+    """Simulates the BB84 with single qubit amplitude damping"""
     for prob in ENV_PROBS:
-        env = SingleQbitAmplitudeDamping(prob)
+        env = SingleQubitAmplitudeDamping(prob)
         for key_length in TARGETED_KEY_LENGTHS:
             seeds = rng.integers(2**32, size=NUM_REPETITIONS)
 
             print_run_info(
                 BB84KeyDistribution,
-                SingleQbitAmplitudeDamping,
+                SingleQubitAmplitudeDamping,
                 env_prob=prob,
                 key_length=key_length,
             )
@@ -241,15 +241,15 @@ def simulate_BB84_with_amplitude_damping(
 def simulate_BB84_with_depolarization(
     rng: np.random.Generator, db: DataBase, db_folder_path: Path
 ):
-    """Simulates the BB84 with single qbit depolarization"""
+    """Simulates the BB84 with single qubit depolarization"""
     for prob in ENV_PROBS:
-        env = SingleQbitDepolarization(prob)
+        env = SingleQubitDepolarization(prob)
         for key_length in TARGETED_KEY_LENGTHS:
             seeds = rng.integers(2**32, size=NUM_REPETITIONS)
 
             print_run_info(
                 BB84KeyDistribution,
-                SingleQbitDepolarization,
+                SingleQubitDepolarization,
                 env_prob=prob,
                 key_length=key_length,
             )
@@ -341,16 +341,16 @@ def simulate_Tomamichel_with_Eve(
 def simulate_Tomamichel_with_amplitude_damping(
     rng: np.random.Generator, db: DataBase, db_folder_path: Path
 ):
-    """Simulates the Tomamichel et al. with single qbit amplitude damping"""
+    """Simulates the Tomamichel et al. with single qubit amplitude damping"""
     for prob in ENV_PROBS:
-        env = SingleQbitAmplitudeDamping(prob)
+        env = SingleQubitAmplitudeDamping(prob)
         for bloc_size in TARGETED_KEY_LENGTHS:
             detection_size = bloc_size // 4
             seeds = rng.integers(2**32, size=NUM_REPETITIONS)
 
             print_run_info(
                 TomamichelEtAlKeyDistribution,
-                SingleQbitAmplitudeDamping,
+                SingleQubitAmplitudeDamping,
                 env_prob=prob,
                 bloc_size=bloc_size,
                 detection_size=detection_size,
@@ -375,16 +375,16 @@ def simulate_Tomamichel_with_depolarization(
     db: DataBase,
     db_folder_path: Path,
 ):
-    """Simulates the Tomamichel et al. with single qbit depolarization"""
+    """Simulates the Tomamichel et al. with single qubit depolarization"""
     for prob in ENV_PROBS:
-        env = SingleQbitDepolarization(prob)
+        env = SingleQubitDepolarization(prob)
         for bloc_size in TARGETED_KEY_LENGTHS:
             detection_size = bloc_size // 4
             seeds = rng.integers(2**32, size=NUM_REPETITIONS)
 
             print_run_info(
                 TomamichelEtAlKeyDistribution,
-                SingleQbitDepolarization,
+                SingleQubitDepolarization,
                 env_prob=prob,
                 bloc_size=bloc_size,
                 detection_size=detection_size,
@@ -495,8 +495,8 @@ def generate_figures(db: DataBase, folder_path: Path):
         TomamichelEtAlKeyDistribution: r"Tomamichel \textit{et al.}",
         BB84Eve: "Eve against BB84",
         TomamichelEtAlEve: r"Tomamichel \textit{et al.}",
-        SingleQbitAmplitudeDamping: "Single qubit amplitude damping",
-        SingleQbitDepolarization: "Single qubit depolarization",
+        SingleQubitAmplitudeDamping: "Single qubit amplitude damping",
+        SingleQubitDepolarization: "Single qubit depolarization",
         NoiselessEnvironment: "Perfect environment",
         CascadeProtocol: "Cascade",
     }
@@ -679,7 +679,7 @@ def print_delta_error_depolarizing_channel_with_tomamichel_protocol(
         )
         & (
             db.run[RunCols.ENVIRONMENT_NAME]
-            == SingleQbitDepolarization.get_name()
+            == SingleQubitDepolarization.get_name()
         )
     ]
 
@@ -762,8 +762,8 @@ def print_min_max_raw_key_rate(
     )
 
     points = [
-        (length, len(decompress_string(key)) / nb_qbits)
-        for nb_qbits, key, length in zip(
+        (length, len(decompress_string(key)) / nb_qubits)
+        for nb_qubits, key, length in zip(
             merged[RunCols.NUM_ITERATIONS],
             merged[RunCols.ALICE_KEY],
             merged[DistParamsCols.VALUE],

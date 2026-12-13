@@ -14,5 +14,5 @@ wheels/
 # Temporary, to avoid dumb mistakes
 results/*
 figures/*
-
+.coverage
 htmlcov/

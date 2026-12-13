@@ -2,7 +2,6 @@
 
 import numpy as np
 from qiskit import QuantumCircuit
-from qiskit.circuit.library import RYGate
 from qiskit.quantum_info import Kraus, Operator
 
 from src.distribution.core import System
@@ -12,11 +11,11 @@ from src.distribution.schema import (
     DepolarizingParams,
     AmplitudeDampingParams,
     BB84Params,
-    BB84QbitLabels,
+    BB84QubitLabels,
     BB84EveParams,
     BB84EveQubitLabels,
     TomamichelEtAlParams,
-    TomamichelEtAlQbitLabels,
+    TomamichelEtAlQubitLabels,
     TomamichelEtAlEveParams,
     TomamichelEtAlEveQubitLabels,
 )
@@ -31,7 +30,7 @@ class NoiselessEnvironment(Environment):
         return NoiselessEnvironment()
 
     def apply_environment_after_segment(
-        self, segment_number, curr_system, transmitted_qbits
+        self, segment_number, curr_system, transmitted_qubits
     ):
         return curr_system
 
@@ -50,9 +49,9 @@ class NoiselessEnvironment(Environment):
         return False
 
 
-class SingleQbitDepolarization(Environment):
+class SingleQubitDepolarization(Environment):
     """Class for an environment that applies a depolarizing noise on each
-    transmitted qbit individually"""
+    transmitted qubit individually"""
 
     p: float = 0
 
@@ -62,13 +61,13 @@ class SingleQbitDepolarization(Environment):
 
     @classmethod
     def get_instance_from_params(cls, params):
-        return SingleQbitDepolarization(
+        return SingleQubitDepolarization(
             float(params[DepolarizingParams.PROBABILITY])
         )
 
     @classmethod
     def get_name(cls):
-        return "single_qbit_depolarization"
+        return "single_qubit_depolarization"
 
     def get_all_param_and_values(self):
         return [(DepolarizingParams.PROBABILITY, self.p)]
@@ -77,7 +76,7 @@ class SingleQbitDepolarization(Environment):
         raise NotImplementedError("This environment doesn't represent an Eve")
 
     def apply_environment_after_segment(
-        self, segment_number, curr_system, transmitted_qbits
+        self, segment_number, curr_system, transmitted_qubits
     ):
 
         e_x = np.sqrt(self.p / 4) * Operator.from_label("X").data
@@ -87,8 +86,8 @@ class SingleQbitDepolarization(Environment):
 
         kraus = Kraus([e_x, e_y, e_z, e_i])
 
-        for qbit in transmitted_qbits:
-            curr_system.evolve(kraus, [qbit])
+        for qubit in transmitted_qubits:
+            curr_system.evolve(kraus, [qubit])
 
         return curr_system
 
@@ -97,9 +96,9 @@ class SingleQbitDepolarization(Environment):
         return False
 
 
-class SingleQbitAmplitudeDamping(Environment):
+class SingleQubitAmplitudeDamping(Environment):
     """Class for an environment that applies an amplitude damping channel
-    only to the transmitted qbits"""
+    only to the transmitted qubits"""
 
     p: float = 0
 
@@ -109,26 +108,26 @@ class SingleQbitAmplitudeDamping(Environment):
 
     @classmethod
     def get_instance_from_params(cls, params):
-        return SingleQbitAmplitudeDamping(
+        return SingleQubitAmplitudeDamping(
             float(params[AmplitudeDampingParams.PROBABILITY])
         )
 
     @classmethod
     def get_name(cls):
-        return "single_qbit_amplitude_damping"
+        return "single_qubit_amplitude_damping"
 
     def get_all_param_and_values(self):
         return [(AmplitudeDampingParams.PROBABILITY, self.p)]
 
     def apply_environment_after_segment(
-        self, segment_number, curr_system, transmitted_qbits
+        self, segment_number, curr_system, transmitted_qubits
     ):
         e_0 = np.array([[1.0, 0], [0.0, np.sqrt(1 - self.p)]])
         e_1 = np.array([[0.0, np.sqrt(self.p)], [0.0, 0.0]])
         kraus = Kraus([e_0, e_1])
 
-        for qbit in transmitted_qbits:
-            curr_system.evolve(kraus, [qbit])
+        for qubit in transmitted_qubits:
+            curr_system.evolve(kraus, [qubit])
 
         return curr_system
 
@@ -143,7 +142,7 @@ class SingleQbitAmplitudeDamping(Environment):
 class BB84KeyDistribution(DistributionProtocol):
     """Class for the BB84 key distribution protocol"""
 
-    target_key_size: int = 10
+    target_key_size: int = 0
     random_seed: int = 0
 
     def __init__(
@@ -181,11 +180,16 @@ class BB84KeyDistribution(DistributionProtocol):
             (GenDistParams.SECURITY, self.security),
         ]
 
-    def compute_raw_keys(self, measurements, labels):
-        alice_bit_idx = labels.index(BB84QbitLabels.ALICE_BIT_CHOICE)
-        alice_base_idx = labels.index(BB84QbitLabels.ALICE_BASE_CHOICE)
-        bob_base_idx = labels.index(BB84QbitLabels.BOB_BASE_CHOICE)
-        bob_measurement_idx = labels.index(BB84QbitLabels.TRANSMITTED)
+    def filter_key_parts(
+        self,
+        measurements: list[str],
+        labels: list[str],
+    ) -> tuple[list[str], list[str]]:
+        """Finds Alice and Bob's raw key inside the measurements results"""
+        alice_bit_idx = labels.index(BB84QubitLabels.ALICE_BIT_CHOICE)
+        alice_base_idx = labels.index(BB84QubitLabels.ALICE_BASE_CHOICE)
+        bob_base_idx = labels.index(BB84QubitLabels.BOB_BASE_CHOICE)
+        bob_measurement_idx = labels.index(BB84QubitLabels.TRANSMITTED)
 
         base_match = [
             i
@@ -203,25 +207,46 @@ class BB84KeyDistribution(DistributionProtocol):
             if i in base_match
         ]
 
+        return alice_key, bob_key
+
+    def compute_error_rate_and_raw_keys(
+        self,
+        detection_subset: np.ndarray[int],
+        alice_key: list[str],
+        bob_key: list[str],
+    ) -> tuple[str, str, float]:
+        """Compute the error rate and the raw key after revealing bits.
+        IMPORTANT : RANDOM SUBSET NEEDS TO BE MADE OUT OF 0s and 1s and the
+        same size as alice_key and bob_key"""
+        error_rate = sum(
+            alice_key[i] != bob_key[i]
+            for i, is_detection in enumerate(detection_subset)
+            if is_detection == 1
+        ) / np.sum(detection_subset == 1)
+
+        alice_key = "".join(
+            bit for i, bit in enumerate(alice_key) if detection_subset[i] == 0
+        )
+        bob_key = "".join(
+            bit for i, bit in enumerate(bob_key) if detection_subset[i] == 0
+        )
+
+        return alice_key, bob_key, error_rate
+
+    def compute_raw_keys(self, measurements, labels):
+        alice_key, bob_key = self.filter_key_parts(measurements, labels)
+
         # Sets the random seed each time to make results determinist.
         # This shouldn't be done in practice, but it's needed for the
         # analysis of the protocol
         rng = np.random.default_rng(int(self.random_seed))
         random_subset = rng.integers(low=0, high=2, size=len(alice_key))
-        error_rate = sum(
-            alice_key[i] != bob_key[i]
-            for i, is_detection in enumerate(random_subset)
-            if is_detection == 1
-        ) / np.sum(random_subset == 1)
 
-        alice_key = "".join(
-            bit for i, bit in enumerate(alice_key) if random_subset[i] == 0
+        return self.compute_error_rate_and_raw_keys(
+            random_subset,
+            alice_key,
+            bob_key,
         )
-        bob_key = "".join(
-            bit for i, bit in enumerate(bob_key) if random_subset[i] == 0
-        )
-
-        return alice_key, bob_key, error_rate
 
     def get_num_segments(self):
         return 2
@@ -230,22 +255,22 @@ class BB84KeyDistribution(DistributionProtocol):
         match (segment_number):
             case 0:
                 curr_system = System()
-                curr_system.add_qbits(list(BB84QbitLabels))
+                curr_system.add_qubits(list(BB84QubitLabels))
                 curr_system.evolve(
                     self.alice_state_preparation_channel(),
                     [
-                        BB84QbitLabels.ALICE_BIT_CHOICE,
-                        BB84QbitLabels.ALICE_BASE_CHOICE,
-                        BB84QbitLabels.TRANSMITTED,
+                        BB84QubitLabels.ALICE_BIT_CHOICE,
+                        BB84QubitLabels.ALICE_BASE_CHOICE,
+                        BB84QubitLabels.TRANSMITTED,
                     ],
                 )
-                return curr_system, [BB84QbitLabels.TRANSMITTED]
+                return curr_system, [BB84QubitLabels.TRANSMITTED]
             case 1:
                 curr_system.evolve(
                     self.bob_state_measurement_channel(),
                     [
-                        BB84QbitLabels.BOB_BASE_CHOICE,
-                        BB84QbitLabels.TRANSMITTED,
+                        BB84QubitLabels.BOB_BASE_CHOICE,
+                        BB84QubitLabels.TRANSMITTED,
                     ],
                 )
                 return curr_system, []
@@ -253,7 +278,7 @@ class BB84KeyDistribution(DistributionProtocol):
                 raise ValueError("The segment number is invalide")
 
     def alice_state_preparation_channel(self) -> Kraus:
-        """Alice prepares a random qbit in a BB84 state"""
+        """Alice prepares a random qubit in a BB84 state"""
         qc = QuantumCircuit(3)
         qc.h(0)
         qc.h(1)
@@ -274,7 +299,6 @@ class BB84KeyDistribution(DistributionProtocol):
         pass
 
     def is_done(self, measurements, labels):
-        # NOT SURE ABOUT THE CONSTANT
         return (
             len(measurements)
             >= 4 * (1 + 2 * self.max_error_rate) * self.target_key_size
@@ -330,15 +354,15 @@ class BB84Eve(Environment):
         ]
 
     def apply_environment_after_segment(
-        self, segment_number, curr_system, transmitted_qbits
+        self, segment_number, curr_system, transmitted_qubits
     ):
         match (segment_number):
             case 0:
-                curr_system.add_qbits(list(BB84EveQubitLabels))
+                curr_system.add_qubits(list(BB84EveQubitLabels))
                 curr_system.evolve(
                     self.eve_state_pseudo_measurement(),
                     [
-                        transmitted_qbits[0],
+                        transmitted_qubits[0],
                         BB84EveQubitLabels.EVE_COPY,
                         BB84EveQubitLabels.EVE_BASE_CHOICE,
                         BB84EveQubitLabels.EVE_ATTACK_CHOICE,
@@ -371,8 +395,8 @@ class BB84Eve(Environment):
         return Kraus(qc)
 
     def compute_eve_info(self, measurements, labels):
-        alice_base_idx = labels.index(BB84QbitLabels.ALICE_BASE_CHOICE)
-        bob_base_idx = labels.index(BB84QbitLabels.BOB_BASE_CHOICE)
+        alice_base_idx = labels.index(BB84QubitLabels.ALICE_BASE_CHOICE)
+        bob_base_idx = labels.index(BB84QubitLabels.BOB_BASE_CHOICE)
         eve_base_idx = labels.index(BB84EveQubitLabels.EVE_BASE_CHOICE)
         eve_attack_idx = labels.index(BB84EveQubitLabels.EVE_ATTACK_CHOICE)
 
@@ -466,14 +490,14 @@ class TomamichelEtAlKeyDistribution(DistributionProtocol):
 
     def compute_raw_keys(self, measurements, labels):
         alice_bit_idx = labels.index(
-            TomamichelEtAlQbitLabels.ALICE_BIT_CHOICE
+            TomamichelEtAlQubitLabels.ALICE_BIT_CHOICE
         )
         alice_base_idx = labels.index(
-            TomamichelEtAlQbitLabels.ALICE_BASE_CHOICE
+            TomamichelEtAlQubitLabels.ALICE_BASE_CHOICE
         )
-        bob_base_idx = labels.index(TomamichelEtAlQbitLabels.BOB_BASE_CHOICE)
+        bob_base_idx = labels.index(TomamichelEtAlQubitLabels.BOB_BASE_CHOICE)
         bob_measurement_idx = labels.index(
-            TomamichelEtAlQbitLabels.TRANSMITTED
+            TomamichelEtAlQubitLabels.TRANSMITTED
         )
 
         bloc = [
@@ -524,22 +548,22 @@ class TomamichelEtAlKeyDistribution(DistributionProtocol):
         match (segment_number):
             case 0:
                 curr_system = System()
-                curr_system.add_qbits(list(TomamichelEtAlQbitLabels))
+                curr_system.add_qubits(list(TomamichelEtAlQubitLabels))
                 curr_system.evolve(
                     self.alice_state_preparation_channel(),
                     [
-                        TomamichelEtAlQbitLabels.ALICE_BIT_CHOICE,
-                        TomamichelEtAlQbitLabels.ALICE_BASE_CHOICE,
-                        TomamichelEtAlQbitLabels.TRANSMITTED,
+                        TomamichelEtAlQubitLabels.ALICE_BIT_CHOICE,
+                        TomamichelEtAlQubitLabels.ALICE_BASE_CHOICE,
+                        TomamichelEtAlQubitLabels.TRANSMITTED,
                     ],
                 )
-                return curr_system, [TomamichelEtAlQbitLabels.TRANSMITTED]
+                return curr_system, [TomamichelEtAlQubitLabels.TRANSMITTED]
             case 1:
                 curr_system.evolve(
                     self.bob_state_measurement_channel(),
                     [
-                        TomamichelEtAlQbitLabels.BOB_BASE_CHOICE,
-                        TomamichelEtAlQbitLabels.TRANSMITTED,
+                        TomamichelEtAlQubitLabels.BOB_BASE_CHOICE,
+                        TomamichelEtAlQubitLabels.TRANSMITTED,
                     ],
                 )
                 return curr_system, []
@@ -553,7 +577,7 @@ class TomamichelEtAlKeyDistribution(DistributionProtocol):
         return 2 * np.asin(np.sqrt(px))
 
     def alice_state_preparation_channel(self) -> Kraus:
-        """Alice prepares a random qbit in a BB84 state"""
+        """Alice prepares a random qubit in a BB84 state"""
         qc = QuantumCircuit(3)
         qc.h(0)
         qc.ry(self.compute_angle_for_base_choice(), 1)
@@ -579,9 +603,11 @@ class TomamichelEtAlKeyDistribution(DistributionProtocol):
         if measurements is None or len(measurements) == 0:
             return False
 
-        bob_basis_idx = labels.index(TomamichelEtAlQbitLabels.BOB_BASE_CHOICE)
+        bob_basis_idx = labels.index(
+            TomamichelEtAlQubitLabels.BOB_BASE_CHOICE
+        )
         alice_basis_idx = labels.index(
-            TomamichelEtAlQbitLabels.ALICE_BASE_CHOICE
+            TomamichelEtAlQubitLabels.ALICE_BASE_CHOICE
         )
 
         if not self.has_made_measurement:
@@ -699,15 +725,15 @@ class TomamichelEtAlEve(Environment):
         return True
 
     def apply_environment_after_segment(
-        self, segment_number, curr_system, transmitted_qbits
+        self, segment_number, curr_system, transmitted_qubits
     ):
         match (segment_number):
             case 0:
-                curr_system.add_qbits(list(TomamichelEtAlEveQubitLabels))
+                curr_system.add_qubits(list(TomamichelEtAlEveQubitLabels))
                 curr_system.evolve(
                     self.eve_state_pseudo_measurement(),
                     [
-                        transmitted_qbits[0],
+                        transmitted_qubits[0],
                         TomamichelEtAlEveQubitLabels.EVE_COPY,
                         TomamichelEtAlEveQubitLabels.EVE_BASE_CHOICE,
                         TomamichelEtAlEveQubitLabels.EVE_ATTACK_CHOICE,
@@ -747,9 +773,9 @@ class TomamichelEtAlEve(Environment):
 
     def compute_eve_info(self, measurements, labels):
         alice_base_idx = labels.index(
-            TomamichelEtAlQbitLabels.ALICE_BASE_CHOICE
+            TomamichelEtAlQubitLabels.ALICE_BASE_CHOICE
         )
-        bob_base_idx = labels.index(TomamichelEtAlQbitLabels.BOB_BASE_CHOICE)
+        bob_base_idx = labels.index(TomamichelEtAlQubitLabels.BOB_BASE_CHOICE)
         eve_base_idx = labels.index(
             TomamichelEtAlEveQubitLabels.EVE_BASE_CHOICE
         )
