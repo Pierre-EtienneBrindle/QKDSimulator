@@ -494,7 +494,7 @@ class DataBase:
         return amplification_id
 
     def load_amplification_params(
-        self, amplification_id: int, params: List[str, Any]
+        self, amplification_id: int, params: List[tuple[str, Any]]
     ) -> None:
         """Adds the privacy amplification attempt's parameter into the 'amplification_parameter' df
 
@@ -502,7 +502,7 @@ class DataBase:
         :type amplification_id: int
         :param params: The parameters of the privacy amplification protocol
             used
-        :type params: List[str,Any]"""
+        :type params: List[tuple[str,Any]]"""
 
         temp = pd.DataFrame(
             [

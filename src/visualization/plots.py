@@ -1,7 +1,6 @@
 """Module containing functions to produce plots with matplotlib"""
 
 from typing import Callable, Any
-from numbers import Number
 
 import pandas as pd
 import numpy as np
@@ -17,7 +16,7 @@ from src.data_management import (
     RecCols,
     AmpCols,
 )
-from src.visualisation.models import Plot2DBoundariesData, AxisBoundariesData
+from src.visualization.models import Plot2DBoundariesData, AxisBoundariesData
 from src.execution import decompress_string
 from src.distribution import DistributionProtocol, Environment, GenDistParams
 from src.record_management import Recordable
@@ -38,8 +37,8 @@ AMP_SUFFIX = "_amp"
 def add_means_and_standard_deviations_to_plot(
     ax: Axes,
     boundaries: Plot2DBoundariesData,
-    data: list[tuple[Number, Number]],
-    **kwargs: dict[str, Any],
+    data: list[tuple[float, float]],
+    **kwargs: Any,
 ) -> None:
     """
     Adds the mean and the standard deviations of the points. IMPORTANT - Will
@@ -52,16 +51,16 @@ def add_means_and_standard_deviations_to_plot(
     :type boundaries: PlotBoundariesData
     :param data: The list of all the points to plot where the first value
         is the x coordinate and the second the y coordinate
-    :type data: list[tuple[Number, Number]]
+    :type data: list[tuple[float, float]]
     :param kwargs: (OPTIONAL) Extra parameters to give to matplotlib for the
         different plots. IMPORTANT - write the name of the plot first, then
         the parameter. For more info see matplotlib.pyplot.plot's and
         matplotlib.pyplot.errorbar's documentations.
-    :type kwargs: dict[str,Any]
+    :type kwargs: Any
     :rtype: None
     """
 
-    categorized: dict[int, list[float]] = {}
+    categorized: dict[float, list[float]] = {}
     for n, rate in data:
         categorized.setdefault(n, [])
         categorized[n].append(rate)
@@ -96,10 +95,10 @@ def add_means_and_standard_deviations_to_plot(
 def add_smooth_function_to_plot(
     ax: Axes,
     boundaries: Plot2DBoundariesData,
-    points: list[Number],
+    points: list[float],
     min_nb_points: int,
-    func: Callable[[Number], Number],
-    **kwargs: dict[str, Any],
+    func: Callable[[float], float],
+    **kwargs: Any,
 ) -> None:
     """
     Adds the points of the function func on the graph. IMPORTANT - Will
@@ -111,15 +110,15 @@ def add_smooth_function_to_plot(
         Will be modified to make sure the graph is adapted for the new curves
     :type boundaries: PlotBoundariesData
     :param points: The list of points (x coordinate) that needs to be plotted.
-    :type points: list[Number]
+    :type points: list[float]
     :param min_nb_points: The minimum number of points the curve needs to be
         smooth.
     :type min_nb_points: int
     :param func: The function to plot.
-    :type func: Callable[[Number],Number]
+    :type func: Callable[[float],float]
     :param kwargs: The keyword args to give to the matplotlib plot function.
         For more information see matplotlib.pyplot.plot's documentations.
-    :type kwargs: dict[str,Any]
+    :type kwargs: Any
     """
     xs = np.append(
         points,
@@ -143,7 +142,7 @@ def get_key_rate_before_reconciliation_plot(
     db: DataBase,
     distribution_protocols: list[type[DistributionProtocol]],
     len_param_name: dict[type[DistributionProtocol], str],
-    **kwargs: dict[str, Any],
+    **kwargs: Any,
 ) -> tuple[Axes, Figure]:
     """Produces a plot of the key rate in terms of the key length parameter
     of the protocol.
@@ -159,10 +158,10 @@ def get_key_rate_before_reconciliation_plot(
         protocols in protocols
     :type len_param_name: dict[type[DistributionProtocol],str]
     :param kwargs: The optional keywords you can use.
-    :type kwargs: dict[str,Any]
+    :type kwargs: Any
     :keyword dict[type[Recordable],str] colors: The colors to use for each
         protocol. If it's ot defined for a protocol, defaults to red.
-    :keyword dict[Protocol,Callable[Number],Number] theoretical_functions: The
+    :keyword dict[Protocol,Callable[float],float] theoretical_functions: The
         theoretical functions of the key rate in terms of the key length
         parameter. If it's not defined for a protocol, defaults to None.
     :keyword dict[type[Recordable],str] renaming: The name to use for the labels of
@@ -176,7 +175,7 @@ def get_key_rate_before_reconciliation_plot(
 
     colors: dict[type[Recordable], str] = kwargs.get("colors", {})
     theoretical_functions: dict[
-        type[DistributionProtocol], Callable[[Number], Number]
+        type[DistributionProtocol], Callable[[float], float]
     ] = kwargs.get("theoretical_functions", {})
     renaming: dict[type[Recordable], str] = kwargs.get("renaming", {})
 
@@ -263,8 +262,8 @@ def get_error_rate_plot(
     env_prob_param: str,
     key_len_params: dict[type[DistributionProtocol], str],
     target_len: int,
-    **kwargs: dict[str, Any],
-) -> tuple[Axes, Figure] | None:
+    **kwargs: Any,
+) -> tuple[Axes, Figure]:
     """Produces the error rate evolution plot for an environment.
     :param db: The database to get the data from
     :type db: DataBase
@@ -283,7 +282,7 @@ def get_error_rate_plot(
     :param target_len: The key length to select in the db
     :type target_len: int
     :param kwargs: The optional keywords you can use.
-    :type kwargs: dict[str,Any]
+    :type kwargs: Any
     :keyword dict[type[Recordable],str] colors: The colors to use for each
         protocol. If it's ot defined for a protocol, defaults to red.
     :keyword dict[type[Recordable],str] renaming: The name to use for the labels of
@@ -365,7 +364,7 @@ def get_error_rate_plot(
             plot_linestyle="--",
         )
 
-        true_error_rate = []
+        true_error_rates: list[tuple[float, float]] = []
 
         for p, alice_key, bob_key in zip(
             merged[EnvParamsCols.VALUE],
@@ -375,12 +374,12 @@ def get_error_rate_plot(
             alice_key = decompress_string(alice_key)
             bob_key = decompress_string(bob_key)
             diff = sum(a == b for a, b in zip(alice_key, bob_key))
-            true_error_rate.append((p, 1 - diff / len(alice_key)))
+            true_error_rates.append((p, 1 - diff / len(alice_key)))
 
         add_means_and_standard_deviations_to_plot(
             ax,
             boundaries,
-            true_error_rate,
+            true_error_rates,
             errorbar_color=color,
             errorbar_ecolor=color,
             errorbar_label=dist_prot_name + r" $\delta_{real}$",
@@ -433,7 +432,7 @@ def get_final_key_size_plot(
     env_prob_param: str,
     key_len_params: dict[type[DistributionProtocol], str],
     target_key_length: int,
-    **kwargs: dict[str, Any],
+    **kwargs: Any,
 ) -> tuple[Axes, Figure]:
     """
     TODO : COMPLETE
@@ -452,10 +451,10 @@ def get_final_key_size_plot(
         protocols in protocols
     :type len_param_name: dict[str,str]
     :param kwargs: The optional keywords you can use.
-    :type kwargs: dict[str,Any]
+    :type kwargs: Any
     :keyword dict[str,str] colors: The colors to use for each protocol. If
         it's ot defined for a protocol, defaults to red.
-    :keyword dict[str,Callable[Number],Number] theoretical_functions: The
+    :keyword dict[str,Callable[float],float] theoretical_functions: The
         theoretical functions of the key rate in terms of the key length
         parameter. If it's not defined for a protocol, defaults to None.
     :keyword dict[str,str] renaming: The name to use for the labels of the
@@ -475,7 +474,7 @@ def get_final_key_size_plot(
 
     colors: dict[type[Recordable], str] = kwargs.get("colors", {})
     theoretical_functions: dict[
-        type[DistributionProtocol], Callable[[Number], Number]
+        type[DistributionProtocol], Callable[[float], float]
     ] = kwargs.get("theoretical_functions", {})
     renaming: dict[type[Recordable], str] = kwargs.get("renaming", {})
     all_amp_infos = db.amplification[
@@ -580,7 +579,7 @@ def get_final_key_size_plot(
             how="right",
         )
 
-        points = [
+        points: list[tuple[float, float]] = [
             (prob, len(decompress_string(alice_key)))
             for prob, alice_key in zip(
                 merged[EnvParamsCols.VALUE + ENV_SUFFIX],
@@ -636,7 +635,7 @@ def get_final_key_rate_plot(
     env_prob_param: str,
     key_len_params: dict[type[DistributionProtocol], str],
     target_key_length: int,
-    **kwargs: dict[str, Any],
+    **kwargs: Any,
 ) -> tuple[Axes, Figure]:
     """
     TODO : COMPLETE
@@ -655,10 +654,10 @@ def get_final_key_rate_plot(
         protocols in protocols
     :type len_param_name: dict[str,str]
     :param kwargs: The optional keywords you can use.
-    :type kwargs: dict[str,Any]
+    :type kwargs: Any
     :keyword dict[str,str] colors: The colors to use for each protocol. If
         it's ot defined for a protocol, defaults to red.
-    :keyword dict[str,Callable[Number],Number] theoretical_functions: The
+    :keyword dict[str,Callable[float],float] theoretical_functions: The
         theoretical functions of the key rate in terms of the key length
         parameter. If it's not defined for a protocol, defaults to None.
     :keyword dict[str,str] renaming: The name to use for the labels of the
@@ -678,7 +677,7 @@ def get_final_key_rate_plot(
 
     colors: dict[type[Recordable], str] = kwargs.get("colors", {})
     theoretical_functions: dict[
-        type[DistributionProtocol], Callable[[Number], Number]
+        type[DistributionProtocol], Callable[[float], float]
     ] = kwargs.get("theoretical_functions", {})
     renaming: dict[type[Recordable], str] = kwargs.get("renaming", {})
 
@@ -784,7 +783,7 @@ def get_final_key_rate_plot(
             how="right",
         )
 
-        points = [
+        points: list[tuple[float, float]] = [
             (prob, len(decompress_string(alice_key)) / n)
             for prob, alice_key, n in zip(
                 merged[EnvParamsCols.VALUE + ENV_SUFFIX],

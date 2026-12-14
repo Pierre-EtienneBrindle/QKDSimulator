@@ -1,5 +1,6 @@
 """Implementations of different amplification"""
 
+from typing import Any
 import numpy as np
 
 from src.amplification.interfaces import AmplificationProtocol
@@ -17,11 +18,11 @@ class ToeplitzAmplificationProtocol(AmplificationProtocol):
         super().__init__()
         self.seed = seed
 
-    def get_all_param_and_values(self):
+    def get_all_param_and_values(self) -> list[tuple[str, Any]]:
         return [(ToeplitzAmpParams.SEED, self.seed)]
 
     @classmethod
-    def get_instance_from_params(cls, params):
+    def get_instance_from_params(cls, params: dict[str, Any]):
         return ToeplitzAmplificationProtocol(
             int(params[ToeplitzAmpParams.SEED])
         )
@@ -30,7 +31,19 @@ class ToeplitzAmplificationProtocol(AmplificationProtocol):
     def get_name(cls):
         return "toeplitz-matrix"
 
-    def amplify_keys(self, alice_raw_key, bob_raw_key, max_key_length):
+    def apply_hash(
+        self,
+        matrix: np.ndarray[tuple[int, int], np.dtype[np.integer]],
+        alice_raw_key: str,
+        bob_raw_key: str,
+    ) -> tuple[str, str]:
+        alice = matrix @ convert_string_to_gf2(alice_raw_key)
+        bob = matrix @ convert_string_to_gf2(bob_raw_key)
+        return "".join(str(a) for a in alice), "".join(str(b) for b in bob)
+
+    def amplify_keys(
+        self, alice_raw_key: str, bob_raw_key: str, max_key_length: int
+    ):
 
         if max_key_length <= 0:
             return "", ""
@@ -39,9 +52,8 @@ class ToeplitzAmplificationProtocol(AmplificationProtocol):
 
         n = len(alice_raw_key)
 
-        matrix = get_random_toeplitz_matrix(rng, min(n, max_key_length), n)
-
-        alice = matrix @ convert_string_to_gf2(alice_raw_key)
-        bob = matrix @ convert_string_to_gf2(bob_raw_key)
-
-        return "".join(str(a) for a in alice), "".join(str(b) for b in bob)
+        return self.apply_hash(
+            get_random_toeplitz_matrix(rng, min(n, max_key_length), n),
+            alice_raw_key,
+            bob_raw_key,
+        )

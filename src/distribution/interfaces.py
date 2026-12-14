@@ -1,6 +1,6 @@
 """Module containing all the interfaces to create custom QKD"""
 
-from typing import List, Tuple
+from typing import List, Tuple, NoReturn, Union
 from abc import abstractmethod
 
 from src.distribution.core import System
@@ -29,7 +29,7 @@ class Environment(Recordable):
         self,
         measurements: List[str],
         labels: List[str],
-    ) -> str:
+    ) -> Union[str, NoReturn]:
         """
         For environment that represents an eavesdropper's behavior, computes
         the bits measured by Eve on each attempt. Might be used to compute

@@ -24,15 +24,13 @@ def test_can_duplicate_instance_toeplitz(seed: int):
         (
             ToeplitzAmplificationProtocol(1),
             gf2(
-                [
-                    np.array(
-                        [
-                            [1, 0, 1, 0, 1, 0, 1],
-                            [0, 1, 0, 1, 0, 1, 0],
-                            [1, 0, 1, 0, 1, 0, 1],
-                        ]
-                    )
-                ]
+                np.array(
+                    [
+                        [1, 0, 1, 0, 1, 0, 1],
+                        [0, 1, 0, 1, 0, 1, 0],
+                        [1, 0, 1, 0, 1, 0, 1],
+                    ]
+                )
             ),
             "1100101",
             "1100100",
@@ -49,8 +47,6 @@ def test_apply_hash_toeplitz(
     expected_alice: str,
     expected_bob: str,
 ):
-
     alice, bob = protocol.apply_hash(matrix, alice_raw, bob_raw)
-    print(alice)
 
     assert expected_alice == alice and expected_bob == bob

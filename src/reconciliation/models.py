@@ -1,6 +1,6 @@
 """Modules containing the implementation of the interfaces in interfaces.py"""
 
-from typing import Tuple, Set, List, Dict
+from typing import Tuple, Set, List, Dict, Any
 from math import ceil
 
 # import copy
@@ -31,7 +31,7 @@ def find_nb_bits_revealed(
         (revealed), key_length)
     :rtype: int
     """
-
+    raise NotImplemented("This method wasn't proved and shouldn't be used")
     if len(revealed) == 0:
         return 0
 
@@ -86,7 +86,7 @@ class CascadeProtocol(ReconciliationProtocol):
         number_of_passes: int,
         alpha: float,
         beta: float,
-        idx_pass_force_size,
+        idx_pass_force_size: int,
     ):
         super().__init__()
         self.seed = seed
@@ -99,7 +99,7 @@ class CascadeProtocol(ReconciliationProtocol):
     def get_name(cls):
         return "cascade"
 
-    def get_all_param_and_values(self):
+    def get_all_param_and_values(self) -> list[tuple[str, Any]]:
         return [
             (CascadeParams.SEED, self.seed),
             (CascadeParams.NUMBER_OF_PASSES, self.number_of_passes),
@@ -109,7 +109,7 @@ class CascadeProtocol(ReconciliationProtocol):
         ]
 
     @classmethod
-    def get_instance_from_params(cls, params):
+    def get_instance_from_params(cls, params: dict[str, Any]):
         return CascadeProtocol(
             int(params[CascadeParams.SEED]),
             int(params[CascadeParams.NUMBER_OF_PASSES]),
@@ -123,8 +123,8 @@ class CascadeProtocol(ReconciliationProtocol):
         cls,
         alice_key: List[int],
         bob_key: List[int],
-        subsets: Set[Tuple[int]],
-        indices: Tuple[int],
+        subsets: Set[Tuple[int, ...]],
+        indices: Tuple[int, ...],
     ) -> int:
         """Corrects error if there's an odd amount of errors between Alice's
         and Bob's key in the chosen subset. NOTE : Bob's key and subsets will
@@ -176,7 +176,7 @@ class CascadeProtocol(ReconciliationProtocol):
         cls,
         alice_array: List[int],
         bob_array: List[int],
-        all_subsets: Dict[int, Set[Tuple[int]]],
+        all_subsets: Dict[int, Set[Tuple[int, ...]]],
         subset_size: int,
     ) -> None:
         """

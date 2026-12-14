@@ -1,5 +1,6 @@
 """Instances of the different interfaces"""
 
+from typing import Any, NoReturn
 import numpy as np
 from qiskit import QuantumCircuit
 from qiskit.quantum_info import Kraus, Operator
@@ -26,22 +27,27 @@ class NoiselessEnvironment(Environment):
     """Class for an environment that doesn't produce noise"""
 
     @classmethod
-    def get_instance_from_params(cls, params):
+    def get_instance_from_params(cls, params: dict[str, Any]):
         return NoiselessEnvironment()
 
     def apply_environment_after_segment(
-        self, segment_number, curr_system, transmitted_qubits
+        self,
+        segment_number: int,
+        curr_system: System,
+        transmitted_qubits: list[str],
     ):
         return curr_system
 
-    def get_all_param_and_values(self):
+    def get_all_param_and_values(self) -> list[tuple[str, Any]]:
         return []
 
     @classmethod
     def get_name(cls):
         return "noiseless_environment"
 
-    def compute_eve_info(self, measurements, labels):
+    def compute_eve_info(
+        self, measurements: list[str], labels: list[str]
+    ) -> NoReturn:
         raise NotImplementedError("This environment doesn't represent an Eve")
 
     @classmethod
@@ -60,7 +66,7 @@ class SingleQubitDepolarization(Environment):
         self.p = prob
 
     @classmethod
-    def get_instance_from_params(cls, params):
+    def get_instance_from_params(cls, params: dict[str, Any]):
         return SingleQubitDepolarization(
             float(params[DepolarizingParams.PROBABILITY])
         )
@@ -69,17 +75,22 @@ class SingleQubitDepolarization(Environment):
     def get_name(cls):
         return "single_qubit_depolarization"
 
-    def get_all_param_and_values(self):
+    def get_all_param_and_values(self) -> list[tuple[str, Any]]:
         return [(DepolarizingParams.PROBABILITY, self.p)]
 
-    def compute_eve_info(self, measurements, labels):
+    def compute_eve_info(
+        self, measurements: list[str], labels: list[str]
+    ) -> NoReturn:
         raise NotImplementedError("This environment doesn't represent an Eve")
 
     def apply_environment_after_segment(
-        self, segment_number, curr_system, transmitted_qubits
+        self,
+        segment_number: int,
+        curr_system: System,
+        transmitted_qubits: list[str],
     ):
 
-        e_x = np.sqrt(self.p / 4) * Operator.from_label("X").data
+        e_x: np.ndarray = np.sqrt(self.p / 4) * Operator.from_label("X").data
         e_y = np.sqrt(self.p / 4) * Operator.from_label("Y").data
         e_z = np.sqrt(self.p / 4) * Operator.from_label("Z").data
         e_i = np.sqrt(1 - 3 * self.p / 4) * Operator.from_label("I").data
@@ -107,7 +118,7 @@ class SingleQubitAmplitudeDamping(Environment):
         self.p = prob
 
     @classmethod
-    def get_instance_from_params(cls, params):
+    def get_instance_from_params(cls, params: dict[str, Any]):
         return SingleQubitAmplitudeDamping(
             float(params[AmplitudeDampingParams.PROBABILITY])
         )
@@ -116,13 +127,16 @@ class SingleQubitAmplitudeDamping(Environment):
     def get_name(cls):
         return "single_qubit_amplitude_damping"
 
-    def get_all_param_and_values(self):
+    def get_all_param_and_values(self) -> list[tuple[str, Any]]:
         return [(AmplitudeDampingParams.PROBABILITY, self.p)]
 
     def apply_environment_after_segment(
-        self, segment_number, curr_system, transmitted_qubits
+        self,
+        segment_number: int,
+        curr_system: System,
+        transmitted_qubits: list[str],
     ):
-        e_0 = np.array([[1.0, 0], [0.0, np.sqrt(1 - self.p)]])
+        e_0 = np.array([[1.0, 0.0], [0.0, np.sqrt(1 - self.p)]])
         e_1 = np.array([[0.0, np.sqrt(self.p)], [0.0, 0.0]])
         kraus = Kraus([e_0, e_1])
 
@@ -131,7 +145,9 @@ class SingleQubitAmplitudeDamping(Environment):
 
         return curr_system
 
-    def compute_eve_info(self, measurements, labels):
+    def compute_eve_info(
+        self, measurements: list[str], labels: list[str]
+    ) -> NoReturn:
         raise NotImplementedError("This environment doesn't represent an Eve")
 
     @classmethod
@@ -158,7 +174,7 @@ class BB84KeyDistribution(DistributionProtocol):
         self.random_seed = random_seed
 
     @classmethod
-    def get_instance_from_params(cls, params):
+    def get_instance_from_params(cls, params: dict[str, Any]):
         return BB84KeyDistribution(
             float(params[GenDistParams.SECURITY]),
             float(params[GenDistParams.CORRECTNESS]),
@@ -171,7 +187,7 @@ class BB84KeyDistribution(DistributionProtocol):
     def get_name(cls):
         return "BB84_key_distribution"
 
-    def get_all_param_and_values(self):
+    def get_all_param_and_values(self) -> list[tuple[str, Any]]:
         return [
             (BB84Params.TARGET_KEY_SIZE, self.target_key_size),
             (GenDistParams.MAX_ERROR_RATE, self.max_error_rate),
@@ -211,29 +227,33 @@ class BB84KeyDistribution(DistributionProtocol):
 
     def compute_error_rate_and_raw_keys(
         self,
-        detection_subset: np.ndarray[int],
-        alice_key: list[str],
-        bob_key: list[str],
+        detection_subset: np.ndarray[tuple[int], np.dtype[np.integer]],
+        alice_key_in: list[str],
+        bob_key_in: list[str],
     ) -> tuple[str, str, float]:
         """Compute the error rate and the raw key after revealing bits.
         IMPORTANT : RANDOM SUBSET NEEDS TO BE MADE OUT OF 0s and 1s and the
         same size as alice_key and bob_key"""
-        error_rate = sum(
-            alice_key[i] != bob_key[i]
+        error_rate: float = sum(
+            alice_key_in[i] != bob_key_in[i]
             for i, is_detection in enumerate(detection_subset)
             if is_detection == 1
-        ) / np.sum(detection_subset == 1)
+        ) / np.sum(detection_subset == 1, dtype=np.int64)
 
-        alice_key = "".join(
-            bit for i, bit in enumerate(alice_key) if detection_subset[i] == 0
+        alice_key_out = "".join(
+            bit
+            for i, bit in enumerate(alice_key_in)
+            if detection_subset[i] == 0
         )
-        bob_key = "".join(
-            bit for i, bit in enumerate(bob_key) if detection_subset[i] == 0
+        bob_key_out = "".join(
+            bit
+            for i, bit in enumerate(bob_key_in)
+            if detection_subset[i] == 0
         )
 
-        return alice_key, bob_key, error_rate
+        return alice_key_out, bob_key_out, error_rate
 
-    def compute_raw_keys(self, measurements, labels):
+    def compute_raw_keys(self, measurements: list[str], labels: list[str]):
         alice_key, bob_key = self.filter_key_parts(measurements, labels)
 
         # Sets the random seed each time to make results determinist.
@@ -251,7 +271,9 @@ class BB84KeyDistribution(DistributionProtocol):
     def get_num_segments(self):
         return 2
 
-    def apply_protocol_segment(self, segment_number, curr_system):
+    def apply_protocol_segment(
+        self, segment_number: int, curr_system: System
+    ) -> tuple[System, list[str]]:
         match (segment_number):
             case 0:
                 curr_system = System()
@@ -275,7 +297,7 @@ class BB84KeyDistribution(DistributionProtocol):
                 )
                 return curr_system, []
             case _:
-                raise ValueError("The segment number is invalide")
+                raise ValueError("The segment number is invalid")
 
     def alice_state_preparation_channel(self) -> Kraus:
         """Alice prepares a random qubit in a BB84 state"""
@@ -298,13 +320,13 @@ class BB84KeyDistribution(DistributionProtocol):
     def reset_internal_state(self):
         pass
 
-    def is_done(self, measurements, labels):
+    def is_done(self, measurements: list[str], labels: list[str]):
         return (
             len(measurements)
             >= 4 * (1 + 2 * self.max_error_rate) * self.target_key_size
         )
 
-    def get_max_key_length(self, error_rate, nb_bits_revealed):
+    def get_max_key_length(self, error_rate: float, nb_bits_revealed: int):
         if error_rate > self.max_error_rate:
             return 0
         return int(
@@ -337,7 +359,7 @@ class BB84Eve(Environment):
         return "BB84_eve"
 
     @classmethod
-    def get_instance_from_params(cls, params):
+    def get_instance_from_params(cls, params: dict[str, Any]):
         return BB84Eve(
             float(params[BB84EveParams.ATTACK_PROBABILITY]),
             int(params[BB84EveParams.SEED]),
@@ -347,14 +369,17 @@ class BB84Eve(Environment):
     def is_eve(cls):
         return True
 
-    def get_all_param_and_values(self):
+    def get_all_param_and_values(self) -> list[tuple[str, Any]]:
         return [
             (BB84EveParams.ATTACK_PROBABILITY, self.p),
             (BB84EveParams.SEED, self.seed),
         ]
 
     def apply_environment_after_segment(
-        self, segment_number, curr_system, transmitted_qubits
+        self,
+        segment_number: int,
+        curr_system: System,
+        transmitted_qubits: list[str],
     ):
         match (segment_number):
             case 0:
@@ -372,7 +397,7 @@ class BB84Eve(Environment):
             case _:
                 return curr_system
 
-    def eve_state_pseudo_measurement(self):
+    def eve_state_pseudo_measurement(self) -> Kraus:
         """Creates a circuit where Eve pseudo-measures the transmitted
         qubit"""
 
@@ -394,7 +419,7 @@ class BB84Eve(Environment):
 
         return Kraus(qc)
 
-    def compute_eve_info(self, measurements, labels):
+    def compute_eve_info(self, measurements: list[str], labels: list[str]):
         alice_base_idx = labels.index(BB84QubitLabels.ALICE_BASE_CHOICE)
         bob_base_idx = labels.index(BB84QubitLabels.BOB_BASE_CHOICE)
         eve_base_idx = labels.index(BB84EveQubitLabels.EVE_BASE_CHOICE)
@@ -449,7 +474,7 @@ class TomamichelEtAlKeyDistribution(DistributionProtocol):
         self.random_seed = random_seed
 
     @classmethod
-    def get_instance_from_params(cls, params):
+    def get_instance_from_params(cls, params: dict[str, Any]):
         return TomamichelEtAlKeyDistribution(
             float(params[GenDistParams.SECURITY]),
             float(params[GenDistParams.CORRECTNESS]),
@@ -463,7 +488,7 @@ class TomamichelEtAlKeyDistribution(DistributionProtocol):
     def get_name(cls):
         return "tomamichel_et_al_key_distribution"
 
-    def get_all_param_and_values(self):
+    def get_all_param_and_values(self) -> list[tuple[str, Any]]:
         return [
             (GenDistParams.MAX_ERROR_RATE, self.max_error_rate),
             (TomamichelEtAlParams.BLOC_SIZE, self.bloc_size),
@@ -488,17 +513,13 @@ class TomamichelEtAlKeyDistribution(DistributionProtocol):
             * np.log(2 / self.security)
         )
 
-    def compute_raw_keys(self, measurements, labels):
-        alice_bit_idx = labels.index(
-            TomamichelEtAlQubitLabels.ALICE_BIT_CHOICE
-        )
+    def get_bloc_and_detection(
+        self, measurements: list[str], labels: list[str]
+    ) -> tuple[list[int], list[int]]:
         alice_base_idx = labels.index(
             TomamichelEtAlQubitLabels.ALICE_BASE_CHOICE
         )
         bob_base_idx = labels.index(TomamichelEtAlQubitLabels.BOB_BASE_CHOICE)
-        bob_measurement_idx = labels.index(
-            TomamichelEtAlQubitLabels.TRANSMITTED
-        )
 
         bloc = [
             i
@@ -512,6 +533,23 @@ class TomamichelEtAlKeyDistribution(DistributionProtocol):
             if m[alice_base_idx] == m[bob_base_idx]
             and m[alice_base_idx] == "0"
         ]
+
+        return bloc, detection
+
+    def get_raw_keys_and_error_rate(
+        self,
+        measurements: list[str],
+        labels: list[str],
+        key_subset: np.ndarray[tuple[int], np.dtype[np.integer]],
+        detection: list[int],
+    ) -> tuple[str, str, float]:
+        alice_bit_idx = labels.index(
+            TomamichelEtAlQubitLabels.ALICE_BIT_CHOICE
+        )
+        bob_measurement_idx = labels.index(
+            TomamichelEtAlQubitLabels.TRANSMITTED
+        )
+
         error_rate = (
             sum(
                 m[alice_bit_idx] != m[bob_measurement_idx]
@@ -521,12 +559,6 @@ class TomamichelEtAlKeyDistribution(DistributionProtocol):
             / len(detection)
             + self.compute_fluctuations()
         )
-
-        # Sets the random seed each time to make results determinist.
-        # This shouldn't be done in practice, but it's needed for the
-        # analysis of the protocol
-        rng = np.random.default_rng(int(self.random_seed))
-        key_subset = rng.choice(bloc, size=int(self.bloc_size), replace=False)
 
         alice_key = "".join(
             m[alice_bit_idx]
@@ -541,10 +573,28 @@ class TomamichelEtAlKeyDistribution(DistributionProtocol):
 
         return alice_key, bob_key, error_rate
 
+    def compute_raw_keys(self, measurements: list[str], labels: list[str]):
+
+        bloc, detection = self.get_bloc_and_detection(measurements, labels)
+
+        # Sets the random seed each time to make results determinist.
+        # This shouldn't be done in practice, but it's needed for the
+        # analysis of the protocol
+        rng = np.random.default_rng(int(self.random_seed))
+        key_subset = rng.choice(bloc, size=int(self.bloc_size), replace=False)
+
+        return self.get_raw_keys_and_error_rate(
+            measurements, labels, key_subset, detection
+        )
+
     def get_num_segments(self):
         return 2
 
-    def apply_protocol_segment(self, segment_number, curr_system):
+    def apply_protocol_segment(
+        self,
+        segment_number: int,
+        curr_system: System,
+    ) -> tuple[System, list[str]]:
         match (segment_number):
             case 0:
                 curr_system = System()
@@ -568,7 +618,7 @@ class TomamichelEtAlKeyDistribution(DistributionProtocol):
                 )
                 return curr_system, []
             case _:
-                raise ValueError("The segment number is invalide")
+                raise ValueError("The segment number is invalid")
 
     def compute_angle_for_base_choice(self) -> float:
         """Compute the angle to get the right probability to choose the X
@@ -599,8 +649,8 @@ class TomamichelEtAlKeyDistribution(DistributionProtocol):
         self.curr_detection_len = 0
         self.has_made_measurement = False
 
-    def is_done(self, measurements, labels):
-        if measurements is None or len(measurements) == 0:
+    def is_done(self, measurements: list[str], labels: list[str]):
+        if len(measurements) == 0:
             return False
 
         bob_basis_idx = labels.index(
@@ -645,10 +695,9 @@ class TomamichelEtAlKeyDistribution(DistributionProtocol):
             and self.curr_bloc_len >= self.bloc_size
         )
 
-    def get_max_key_length(self, error_rate, nb_bits_revealed):
+    def get_max_key_length(self, error_rate: float, nb_bits_revealed: int):
         if error_rate > self.max_error_rate:
             return 0
-
         return int(
             max(
                 0,
@@ -658,8 +707,11 @@ class TomamichelEtAlKeyDistribution(DistributionProtocol):
                         * (
                             1
                             - binary_entropy(
-                                self.max_error_rate
-                                + self.compute_fluctuations()
+                                min(
+                                    self.max_error_rate
+                                    + self.compute_fluctuations(),
+                                    1,
+                                )
                             )
                         )
                         - nb_bits_revealed
@@ -704,7 +756,7 @@ class TomamichelEtAlEve(Environment):
         return "tomamichel_eve"
 
     @classmethod
-    def get_instance_from_params(cls, params):
+    def get_instance_from_params(cls, params: dict[str, Any]):
         return TomamichelEtAlEve(
             float(params[TomamichelEtAlEveParams.ATTACK_PROBABILITY]),
             int(params[TomamichelEtAlEveParams.SEED]),
@@ -712,7 +764,7 @@ class TomamichelEtAlEve(Environment):
             int(params[TomamichelEtAlEveParams.DETECTION_SIZE]),
         )
 
-    def get_all_param_and_values(self):
+    def get_all_param_and_values(self) -> list[tuple[str, Any]]:
         return [
             (TomamichelEtAlEveParams.ATTACK_PROBABILITY, self.p),
             (TomamichelEtAlEveParams.SEED, self.seed),
@@ -725,7 +777,10 @@ class TomamichelEtAlEve(Environment):
         return True
 
     def apply_environment_after_segment(
-        self, segment_number, curr_system, transmitted_qubits
+        self,
+        segment_number: int,
+        curr_system: System,
+        transmitted_qubits: list[str],
     ):
         match (segment_number):
             case 0:
@@ -749,7 +804,7 @@ class TomamichelEtAlEve(Environment):
         px = 1 / (1 + np.sqrt(self.detection_size / self.bloc_size))
         return 2 * np.asin(np.sqrt(px))
 
-    def eve_state_pseudo_measurement(self):
+    def eve_state_pseudo_measurement(self) -> Kraus:
         """Creates a circuit where Eve pseudo-measures the transmitted
         qubit"""
 
@@ -771,7 +826,7 @@ class TomamichelEtAlEve(Environment):
 
         return Kraus(qc)
 
-    def compute_eve_info(self, measurements, labels):
+    def compute_eve_info(self, measurements: list[str], labels: list[str]):
         alice_base_idx = labels.index(
             TomamichelEtAlQubitLabels.ALICE_BASE_CHOICE
         )

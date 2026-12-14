@@ -16,3 +16,10 @@ dependencies = [
     "qiskit>=2.6.1",
     "scipy>=1.18.1",
 ]
+[tool.coverage.run]
+omit = [
+    "src/visualization/*",  # Ignore the plotting code
+    "src/data_management/*",  # Ignore the DB code
+    "src/execution/*", #Ignore the code to record
+    "src/record_management/*"
+]

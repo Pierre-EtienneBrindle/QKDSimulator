@@ -50,7 +50,7 @@ from src.data_management import (
     DistParamsCols,
 )
 
-from src.visualisation import (
+from src.visualization import (
     get_key_rate_before_reconciliation_plot,
     get_error_rate_plot,
     get_final_key_size_plot,

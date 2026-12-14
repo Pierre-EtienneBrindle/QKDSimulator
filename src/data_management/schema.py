@@ -102,7 +102,9 @@ class DataBaseFileNames(StrEnum):
     """Enumeration of all the names of the files that the database saves to"""
 
     @staticmethod
-    def _generate_next_value_(name, start, count, last_values):
+    def _generate_next_value_(
+        name: str, start: int, count: int, last_values: list[str]
+    ) -> str:
         # Adds .json to every enum item
         return name.lower() + ".json"
 

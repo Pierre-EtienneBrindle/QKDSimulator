@@ -79,7 +79,11 @@ class Plot2DBoundariesData:
     x: AxisBoundariesData
     y: AxisBoundariesData
 
-    def __init__(self, x=AxisBoundariesData(), y=AxisBoundariesData()):
+    def __init__(
+        self,
+        x: AxisBoundariesData = AxisBoundariesData(),
+        y: AxisBoundariesData = AxisBoundariesData(),
+    ):
         self.x = x
         self.y = y
 

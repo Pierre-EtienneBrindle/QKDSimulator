@@ -13,6 +13,26 @@ Here is the full class diagram of the code base :
 ```mermaid
 
 classDiagram
+    Recordable <|-- DistributionProtocol
+    Recordable <|-- Environment
+    Environment <|-- NoiselessEnvironment
+    Environment <|-- SingleQubitDepolarization
+    Environment <|-- SingleQubitAmplitudeDamping
+    DistributionProtocol <|-- BB84KeyDistribution
+    Environment <|-- BB84Eve
+    DistributionProtocol <|-- TomamichelEtAlKeyDistribution
+    Environment <|-- TomamichelEtAlEve
+    Recordable <|-- ReconciliationProtocol
+    namespace record_management{
+        namespace interfaces{
+            class Recordable{
+                <<abstract>>
+                +get_instance_from_params(params Dict~String,Any~) Recordable*$
+                +get_name() String*$
+                +get_all_param_and_values()*
+            }
+        }
+    }
 
     namespace distribution{
         namespace core{
@@ -28,21 +48,161 @@ classDiagram
 
             class DistributionProtocol{
                 <<abstract>>
-                +get_name()* String
-                +get_all_param_name_and_values()* List~[String,Any]~
+                -float security
+                -float correctness
+                -float max_error_rate
+                +DistributionProtocol(float security, float correctness, float max_error_rate)
                 +compute_raw_keys(List~String~ measurements, List~String~ labels)* [String, String]
+                +reset_internal_state() None*
                 +apply_protocol_segment(int segment_number, System current_system)* [System, List~String~]
                 +get_num_segments()* int
                 +is_done(List~String~ measurements, List~String~ labels)* bool
+                +get_max_key_length(float error_rate, int nb_bits_revealed)
             }
 
             class Environment{
                 <<abstract>>
-                +get_name()* String
-                +get_all_param_and_values()* List~[String, Any]~
+                +is_eve() bool*$
                 +compute_eve_bits_from_measurements(List~String~ measurements, List~String~ labels)* String
                 +apply_environment_after_segment(System system, int segment, List~String~ transmitted_qubits)* System
             }
+        }
+
+        namespace models{
+            class NoiselessEnvironment{
+                +NoiselessEnvironment()
+            }
+            class SingleQubitDepolarization{
+                -float p
+                +SingleQubitDepolarization(float p)
+            }
+            class SingleQubitAmplitudeDamping{
+                -float p
+                +SingleQubitAmplitudeDamping(float p)
+            }
+
+            class BB84KeyDistribution{
+                -int target_key_size
+                -int random_seed
+                +BB84KeyDistribution(float security, float correctness, float max_error_rate, int target_key_size, int random_size)
+                -filter_key_parts(List~String~ measurements, List~String~ labels) [List~String~, List~String~]
+                -compute_error_rate_and_raw_keys(np.ndarray~[int], np.integers~ detection_subset, List~String~ alice_key_in, List~String~ bob_key_in) [String, String, float]
+                -alice_state_preparation_channel() Kraus
+                -bob_state_preparation_channel() Kraus
+            }
+
+            class BB84Eve{
+                -float p
+                -int seed
+                +BB84Eve(float p, int seed)
+                -eve_state_pseudo_measurement() Kraus
+            }
+
+            class TomamichelEtAlKeyDistribution{
+                -int bloc_size
+                -int detection_size
+                -int random_seed
+                +TomamichelEtAlKeyDistribution(float security, float correctness, float max_error_rate, int bloc_size, int detection_size, int random_seed)
+                -compute_fluctuations() float
+                -get_bloc_and_detection(List~String~ measurements, List~String~ labels) [List~int~, List~int~]
+                -get_raw_keys_and_error_rate(List~String~ measurements, List~String~ labels, np.ndarray~[int], np.integer~ key_subset, List~int~ detection) [String, String, float]
+                -compute_angle_for_base_choice() float
+                -alice_state_preparation_channel() Kraus
+                -bob_state_measurement_channel() Kraus
+            }
+
+            class TomamichelEtAlEve{
+                -float p
+                -int seed
+                -int bloc_size
+                -int detection_size
+                +TomamichelEtAlEve(float probability, int seed, int bloc_size, int detection_size)
+                -compute_angle_for_base_choice() float
+                -eve_state_pseudo_measurement() Kraus
+            }
+        }
+
+        namespace schema{
+            class GenDistParams{
+                <<enumeration>>
+                +Sting SECURITY$
+                +String CORRECTNESS$
+                +String MAX_ERROR_RATE$
+            }
+
+            class DepolarizingParams{
+                <<enumeration>>
+                +String PROBABILITY$
+            }
+
+            class AmplitudeDampingParams{
+                <<enumeration>>
+                +String PROBABILITY
+            }
+
+            class BB84Params{
+                <<enumeration>>
+                +String TARGET_KEY_SIZE$
+                +String RANDOM_SEED$
+            }
+
+            class BB84QubitLabels{
+                <<enumeration>>
+                +String ALICE_BIT_CHOICE$
+                +String ALICE_BASE_CHOICE$
+                +String TRANSMITTED$
+                +String BOB_BASE_CHOICE$
+            }
+
+            class BB84EveParams{
+                <<enumeration>>
+                +String ATTACK_PROBABILITY$
+                +String SEED
+            }
+
+            class BB84EveQubitLabels{
+                <<enumeration>>
+                +String EVE_COPY$
+                +String EVE_BASE_CHOICE$
+                +String EVE_ATTACK_CHOICE$
+            }
+
+            class TomamichelEtAlParams{
+                <<enumeration>>
+                +String BLOC_SIZE$
+                +String DETECTION_SIZE$
+                +String RANDOM_SEED$
+            }
+
+            class TomamichelEtAlQubitLabels{
+                 <<enumeration>>
+                +String ALICE_BIT_CHOICE$
+                +String ALICE_BASE_CHOICE$
+                +String TRANSMITTED$
+                +String BOB_BASE_CHOICE$
+            }
+
+            class TomamichelEtAlEveParams{
+                <<enumeration>>
+                +String ATTACK_PROBABILITY$
+                +String SEED$
+                +String BLOC_SIZE$
+                +String DETECTION_SIZE$
+            }
+
+            class TomamichelEtAlEveQubitLabels{
+                <<enumeration>>
+                +String EVE_COPY$
+                +String EVE_BASE_CHOICE$
+                +String EVE_ATTACK_CHOICE$
+            }
+        }
+
+        namespace utils{
+            class utils{
+                +binary_entropy(float probability) float$
+            }
+        
         }
     }
 
@@ -50,9 +210,20 @@ classDiagram
         namespace interfaces{
             class ReconciliationProtocol{
                 <<abstract>>
-                +get_name()* String
-                +get_all_param_name_and_values()* List~[String, Any]~
-                +reconciliate_keys(String alice_raw_key, String bob_raw_key)* [String,String]
+                +reconciliate_keys(String alice_raw_key, String bob_raw_key, float error_rate, float correctness)* [String,String,int,Any]
+            }
+        }
+
+        namespace models{
+            class CascadeProtocol{
+                -int seed
+                -int number_of_passes
+                -float alpha
+                -float beta
+                -int idx_pass_force_size
+                +CascadeProtocol(int seed, int number_of_passes, float alpha, float beta, int idx_pass_force_size)
+                -binary(List~int~ alice_key, List~int~ bob_key, Set~[int,...]~ subsets, [int, ...] indices) int$
+                -do_cascade_first_pass(List~int~ alice_array, List~int~ bob_array, dict~int, Set~[int,...]~~)
             }
         }
     }
