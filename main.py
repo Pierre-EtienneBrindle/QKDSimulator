@@ -2,11 +2,13 @@
 
 from pathlib import Path
 from itertools import product
+from typing import Any
 
 import numpy as np
 import matplotlib.pyplot as plt
 import pandas as pd
 
+from src.record_management import Recordable
 from src.distribution import (
     DistributionProtocol,
     Environment,
@@ -46,7 +48,6 @@ from src.data_management import (
     RecCols,
     AmpCols,
     DistParamsCols,
-    EnvParamsCols,
 )
 
 from src.visualisation import (
@@ -60,7 +61,7 @@ ALL_DISTRIBUTION_PROTOCOLS: list[type[DistributionProtocol]] = [
     BB84KeyDistribution,
     TomamichelEtAlKeyDistribution,
 ]
-KEY_LENGTH_PARAMS: dict[type[DistributionProtocol] : str] = {
+KEY_LENGTH_PARAMS: dict[type[DistributionProtocol], str] = {
     BB84KeyDistribution: BB84Params.TARGET_KEY_SIZE,
     TomamichelEtAlKeyDistribution: TomamichelEtAlParams.BLOC_SIZE,
 }
@@ -73,7 +74,7 @@ ALL_ENVIRONMENTS: list[type[Environment]] = [
     TomamichelEtAlEve,
 ]
 
-ENVIRONMENT_PROB_PARAMS: dict[type[Environment] : str] = {
+ENVIRONMENT_PROB_PARAMS: dict[type[Environment], str] = {
     SingleQubitDepolarization: DepolarizingParams.PROBABILITY,
     SingleQubitAmplitudeDamping: AmplitudeDampingParams.PROBABILITY,
     TomamichelEtAlEve: TomamichelEtAlEveParams.ATTACK_PROBABILITY,
@@ -127,7 +128,7 @@ def get_db(folder_path: Path) -> DataBase:
 def print_run_info(
     prot: type[DistributionProtocol],
     env: type[Environment],
-    **params,
+    **params: Any,
 ):
     """Prints the information about a run to see progress"""
     print(
@@ -484,13 +485,13 @@ def generate_data(db: DataBase, folder_path: Path):
 
 
 def generate_figures(db: DataBase, folder_path: Path):
-    colors = {
+    colors: dict[type[Recordable], str] = {
         TomamichelEtAlKeyDistribution: "g",
         BB84KeyDistribution: "b",
         CascadeProtocol: "r",
     }
 
-    renaming = {
+    renaming: dict[type[Recordable], str] = {
         BB84KeyDistribution: "BB84",
         TomamichelEtAlKeyDistribution: r"Tomamichel \textit{et al.}",
         BB84Eve: "Eve against BB84",
@@ -528,12 +529,11 @@ def generate_figures(db: DataBase, folder_path: Path):
             renaming=renaming,
         )
 
-        if fig is not None:
-            fig.savefig(
-                folder_path / f"{env.get_name()}_error_rate.pdf",
-                bbox_inches="tight",
-            )
-            plt.close()
+        fig.savefig(
+            folder_path / f"{env.get_name()}_error_rate.pdf",
+            bbox_inches="tight",
+        )
+        plt.close()
 
         _, fig = get_final_key_size_plot(
             db,
@@ -547,21 +547,19 @@ def generate_figures(db: DataBase, folder_path: Path):
             colors=colors,
             renaming=renaming,
         )
-
-        if fig is not None:
-            key_size_fn = "_".join(
-                [
-                    ALL_AMPLIFICATION_PROTOCOLS[0].get_name(),
-                    ALL_RECONCILIATION_PROTOCOLS[0].get_name(),
-                    env.get_name(),
-                    "final_key_size.pdf",
-                ]
-            )
-            fig.savefig(
-                folder_path / key_size_fn,
-                bbox_inches="tight",
-            )
-            plt.close()
+        key_size_fn = "_".join(
+            [
+                ALL_AMPLIFICATION_PROTOCOLS[0].get_name(),
+                ALL_RECONCILIATION_PROTOCOLS[0].get_name(),
+                env.get_name(),
+                "final_key_size.pdf",
+            ]
+        )
+        fig.savefig(
+            folder_path / key_size_fn,
+            bbox_inches="tight",
+        )
+        plt.close()
 
         _, fig = get_final_key_rate_plot(
             db,
@@ -575,21 +573,19 @@ def generate_figures(db: DataBase, folder_path: Path):
             colors=colors,
             renaming=renaming,
         )
-        if fig is not None:
-            key_rate_fn = "_".join(
-                [
-                    ALL_AMPLIFICATION_PROTOCOLS[0].get_name(),
-                    ALL_RECONCILIATION_PROTOCOLS[0].get_name(),
-                    env.get_name(),
-                    "final_key_rate.pdf",
-                ]
-            )
-
-            fig.savefig(
-                folder_path / key_rate_fn,
-                bbox_inches="tight",
-            )
-            plt.close()
+        key_rate_fn = "_".join(
+            [
+                ALL_AMPLIFICATION_PROTOCOLS[0].get_name(),
+                ALL_RECONCILIATION_PROTOCOLS[0].get_name(),
+                env.get_name(),
+                "final_key_rate.pdf",
+            ]
+        )
+        fig.savefig(
+            folder_path / key_rate_fn,
+            bbox_inches="tight",
+        )
+        plt.close()
 
 
 def print_wrong_final_key_rate(db: DataBase):

@@ -80,14 +80,14 @@ def test_error_whit_eve_info_noiseless():
     except Exception:
         assert False, "Wrong exception raised"
 
-    assert has_failed, "No exception raides"
+    assert has_failed, "No exception raised"
 
 
 def test_can_duplicate_instance_noiseless():
     env1 = NoiselessEnvironment()
 
     env2 = NoiselessEnvironment.get_instance_from_params(
-        env1.get_all_param_and_values()
+        dict(env1.get_all_param_and_values())
     )
     assert env1.get_all_param_and_values() == env2.get_all_param_and_values()
 
@@ -129,7 +129,7 @@ def test_error_whit_eve_info_single_qubit_depolarization(p: int):
     except Exception:
         assert False, "Wrong exception raised"
 
-    assert has_failed, "No exception raides"
+    assert has_failed, "No exception raised"
 
 
 @pytest.mark.parametrize(
@@ -151,34 +151,34 @@ def test_can_duplicate_instance_single_qubit_depolarization(p: int):
     assert env1.get_all_param_and_values() == env2.get_all_param_and_values()
 
 
-system_0_depol_half = deepcopy(system_0)
-system_0_depol_half.state = DensityMatrix(
+system_0_depolarization_half = deepcopy(system_0)
+system_0_depolarization_half.state = DensityMatrix(
     np.array(
         [
-            [0.5 / 2 + (1 - 0.5), 0],
-            [0, 0.5 / 2],
+            [0.5 / 2 + (1 - 0.5), 0.0],
+            [0.0, 0.5 / 2],
+        ],
+    )
+)
+
+system_1_depolarization_1 = deepcopy(system_1)
+system_1_depolarization_1.state = DensityMatrix(
+    np.array(
+        [
+            [0.5, 0.0],
+            [0.0, 0.5],
         ]
     )
 )
 
-system_1_depol_1 = deepcopy(system_1)
-system_1_depol_1.state = DensityMatrix(
+system_00_depolarization_fourth = deepcopy(system_00)
+system_00_depolarization_fourth.state = DensityMatrix(
     np.array(
         [
-            [0.5, 0],
-            [0, 0.5],
-        ]
-    )
-)
-
-system_00_depol_fourth = deepcopy(system_00)
-system_00_depol_fourth.state = DensityMatrix(
-    np.array(
-        [
-            [1 - (0.25 / 2), 0, 0, 0],
-            [0, 0, 0, 0],
-            [0, 0, 0.25 / 2, 0],
-            [0, 0, 0, 0],
+            [1 - (0.25 / 2), 0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.0, 0.0],
+            [0.0, 0.0, 0.25 / 2, 0.0],
+            [0.0, 0.0, 0.0, 0.0],
         ]
     )
 )
@@ -187,9 +187,15 @@ system_00_depol_fourth.state = DensityMatrix(
 @pytest.mark.parametrize(
     "p,initial_system,segment_number,transmitted_qubits, expected",
     [
-        (0.5, deepcopy(system_0), 0, ["A"], system_0_depol_half),
-        (1, deepcopy(system_1), 0, ["A"], system_1_depol_1),
-        (0.25, deepcopy(system_00), 0, ["B"], system_00_depol_fourth),
+        (0.5, deepcopy(system_0), 0, ["A"], system_0_depolarization_half),
+        (1, deepcopy(system_1), 0, ["A"], system_1_depolarization_1),
+        (
+            0.25,
+            deepcopy(system_00),
+            0,
+            ["B"],
+            system_00_depolarization_fourth,
+        ),
     ],
 )
 def test_effect_of_single_qubit_depolarization(
@@ -246,7 +252,7 @@ def test_error_whit_eve_info_single_qubit_amp_damp(p: int):
     except Exception:
         assert False, "Wrong exception raised"
 
-    assert has_failed, "No exception raides"
+    assert has_failed, "No exception raised"
 
 
 @pytest.mark.parametrize(
@@ -553,7 +559,7 @@ def test_is_done_bb84(
     labels: list[str],
     expected: bool,
 ):
-    measurements = []
+    measurements: list[str] = []
     for m in all_measurements:
         measurements.append(m)
         protocol.is_done(measurements, labels)
@@ -626,7 +632,7 @@ def test_filter_key_parts_bb84(
 )
 def test_compute_error_rate_and_raw_keys_bb84(
     protocol: BB84KeyDistribution,
-    random_subset: np.ndarray[int],
+    random_subset: np.ndarray[tuple[int], np.dtype[np.integer]],
     alice_key: list[str],
     bob_key: list[str],
     expected_error: float,
@@ -742,6 +748,18 @@ def test_is_compute_raw_keys_random_bb84(
     assert a1 != a2 or b1 != b2 or not np.allclose([err1], [err2])
 
 
+## BB84 eve --- TODO ADD MORE TESTS
+@pytest.mark.parametrize(
+    "prob, seed", [(0.2, 232323), (0.1233, 1231231), (1, 4545354)]
+)
+def test_can_duplicate_bb84_eve(prob: float, seed: int):
+    eve1 = BB84Eve(prob, seed)
+    eve2 = BB84Eve.get_instance_from_params(
+        dict(eve1.get_all_param_and_values())
+    )
+    assert eve1.get_all_param_and_values() == eve2.get_all_param_and_values()
+
+
 ## Tomamichel et al. key distribution
 @pytest.mark.parametrize(
     "security, correctness, max_error_rate, bloc_size, detection_size, random_seed",
@@ -751,7 +769,7 @@ def test_is_compute_raw_keys_random_bb84(
         (1, 0, 9, 22032300, 2432, 95019243),
     ],
 )
-def test_can_duplicate_instance_tomamichel_et_al(
+def test_can_duplicate_instance_tomamichel(
     security: float,
     correctness: float,
     max_error_rate: float,
@@ -797,7 +815,7 @@ def test_can_duplicate_instance_tomamichel_et_al(
         ),
     ],
 )
-def test_alice_state_preparation_tomamichel_et_al(
+def test_alice_state_preparation_tomamichel(
     protocol: TomamichelEtAlKeyDistribution, expected_base_prob: float
 ):
     preparation_channel = protocol.alice_state_preparation_channel()
@@ -912,7 +930,7 @@ tom_post_state_preparation_system.add_qubits(list(TomamichelEtAlQubitLabels))
             ),
             0,
             None,
-            DensityMatrix(np.array([[1 / 2, 0], [0, 1 / 2]])),
+            DensityMatrix(np.array([[1.0 / 2.0, 0.0], [0.0, 1.0 / 2.0]])),
             [BB84QubitLabels.TRANSMITTED],
         ),
         (
@@ -930,7 +948,7 @@ tom_post_state_preparation_system.add_qubits(list(TomamichelEtAlQubitLabels))
             ),
             0,
             None,
-            DensityMatrix(np.array([[1 / 2, 0], [0, 1 / 2]])),
+            DensityMatrix(np.array([[1.0 / 2.0, 0.0], [0.0, 1.0 / 2.0]])),
             [BB84QubitLabels.TRANSMITTED],
         ),
         (
@@ -946,7 +964,7 @@ tom_post_state_preparation_system.add_qubits(list(TomamichelEtAlQubitLabels))
             TomamichelEtAlKeyDistribution(1, 1 / 99, 0.123, 100, 4700, 99888),
             0,
             None,
-            DensityMatrix(np.array([[1 / 2, 0], [0, 1 / 2]])),
+            DensityMatrix(np.array([[1.0 / 2.0, 0], [0, 1.0 / 2.0]])),
             [BB84QubitLabels.TRANSMITTED],
         ),
         (
@@ -986,26 +1004,104 @@ def test_applying_protocol_segments_tomamichel(
         assert np.allclose(sub_space, expected_system_transmitted)
 
 
-# TODO : REST
+@pytest.mark.parametrize(
+    "protocol, expected",
+    [
+        (
+            TomamichelEtAlKeyDistribution(
+                1 / 100, 1 / 100, 1 / 100, 5000, 100, 233244
+            ),
+            0.233630617664,
+        ),
+        (
+            TomamichelEtAlKeyDistribution(
+                1 / 100, 1 / 1000, 1 / 100, 5000, 100, 233244
+            ),
+            0.233630617664,
+        ),
+        (
+            TomamichelEtAlKeyDistribution(
+                1 / 100, 1 / 100, 1 / 100, 500, 100, 233244
+            ),
+            0.253407984252,
+        ),
+        (
+            TomamichelEtAlKeyDistribution(
+                1 / 1000, 1 / 1000, 1 / 2, 1000000, 10, 2232332
+            ),
+            0.914389212285,
+        ),
+        (
+            TomamichelEtAlKeyDistribution(
+                1, 1 / 10, 1 / 1000, 10000, 230, 2232332
+            ),
+            0.0556453273098,
+        ),
+        (
+            TomamichelEtAlKeyDistribution(
+                1 / 230, 1 / 10, 1 / 1000, 10000, 700, 2232332
+            ),
+            0.0968783062948,
+        ),
+    ],
+)
+def test_compute_fluctuations_tomamichel(
+    protocol: TomamichelEtAlKeyDistribution,
+    expected: int,
+):
+    assert np.allclose(protocol.compute_fluctuations(), expected)
+
+
 @pytest.mark.parametrize(
     "protocol, error_rate, leaked, expected",
     [
         (
             TomamichelEtAlKeyDistribution(
-                1 / 100, 1 / 100, 1 / 100, 50, 10, 233244
+                1 / 100, 1 / 100, 1 / 100, 5000, 100, 233244
             ),
             0,
-            28,
+            0,
+            973,
         ),
         (
-            BB84KeyDistribution(1 / 100, 1 / 100, 1 / 100, 50, 233244),
+            TomamichelEtAlKeyDistribution(
+                1 / 100, 1 / 100, 1 / 100, 5000, 100, 233244
+            ),
             0.2,
+            0,
             0,
         ),
         (
-            BB84KeyDistribution(1 / 64, 1 / 64, 1 / 64, 20, 342424),
-            1 / 343334,
-            3,
+            TomamichelEtAlKeyDistribution(
+                1 / 100, 1 / 100, 1 / 100, 5000, 100, 233244
+            ),
+            0.0001,
+            123,
+            850,
+        ),
+        (
+            TomamichelEtAlKeyDistribution(
+                1 / 1000, 1 / 1000, 1 / 2, 1000000, 10, 2232332
+            ),
+            0,
+            0,
+            0,
+        ),
+        (
+            TomamichelEtAlKeyDistribution(
+                1, 1 / 10, 1 / 1000, 10000, 230, 2232332
+            ),
+            1,
+            0,
+            0,
+        ),
+        (
+            TomamichelEtAlKeyDistribution(
+                1, 1 / 10, 1 / 1000, 10000, 230, 2232332
+            ),
+            0.000043334,
+            1123,
+            5732,
         ),
     ],
 )
@@ -1022,68 +1118,9 @@ def test_get_max_key_length_tomamichel(
     "protocol, all_measurements, labels, expected",
     [
         (
-            BB84KeyDistribution(1 / 100, 1 / 100, 1 / 100, 3, 2343434),
-            [
-                "01010",
-                "10011",
-                "10010",
-                "10111",
-                "00010",
-                "10101",
-                "1111",
-                "11111",
-                "11111",
-                "11111",
-                "01011",
-                "01010",
-                "10110",
-                "10101",
-                "10101",
-                "10101",
-                "10101",
-                "10001",
-                "10101",
-                "10110",
-            ],
-            list(BB84EveQubitLabels),
-            True,
-        ),
-        (
-            BB84KeyDistribution(1 / 100, 1 / 100, 1 / 100, 3, 2343434),
-            [
-                "01010",
-                "10011",
-                "10010",
-                "10111",
-                "00010",
-                "10101",
-                "1111",
-                "11111",
-            ],
-            list(BB84EveQubitLabels),
-            False,
-        ),
-    ],
-)
-def test_is_done_bb84(
-    protocol: BB84KeyDistribution,
-    all_measurements: list[str],
-    labels: list[str],
-    expected: bool,
-):
-    measurements = []
-    for m in all_measurements:
-        measurements.append(m)
-        protocol.is_done(measurements, labels)
-
-    assert protocol.is_done(measurements, labels) == expected
-
-
-@pytest.mark.parametrize(
-    "protocol, measurements, labels, expected_alice, expected_bob",
-    [
-        (
-            BB84KeyDistribution(1 / 100, 1, 1 / 100, 10, 132323),
+            TomamichelEtAlKeyDistribution(
+                1 / 100, 1 / 100, 1 / 100, 5, 4, 2343434
+            ),
             [
                 "0000",
                 "0001",
@@ -1099,60 +1136,259 @@ def test_is_done_bb84(
                 "1011",
                 "1100",
                 "1101",
+                "1110",
                 "1111",
-                "1001",
                 "1011",
             ],
             [
-                BB84QubitLabels.ALICE_BIT_CHOICE,
-                BB84QubitLabels.ALICE_BASE_CHOICE,
-                BB84QubitLabels.BOB_BASE_CHOICE,
-                BB84QubitLabels.TRANSMITTED,
+                TomamichelEtAlQubitLabels.ALICE_BASE_CHOICE,
+                TomamichelEtAlQubitLabels.ALICE_BIT_CHOICE,
+                TomamichelEtAlQubitLabels.BOB_BASE_CHOICE,
+                TomamichelEtAlQubitLabels.TRANSMITTED,
             ],
-            ["0", "0", "0", "0", "1", "1", "1", "1"],
-            ["0", "1", "0", "1", "0", "1", "1", "1"],
+            True,
+        ),
+        (
+            TomamichelEtAlKeyDistribution(
+                1 / 100, 1 / 100, 1 / 100, 5, 4, 2343434
+            ),
+            [
+                "0000",
+                "0001",
+                "0010",
+                "0011",
+                "0100",
+                "0101",
+                "0110",
+                "0111",
+                "1000",
+                "1001",
+                "1010",
+                "1011",
+                "1100",
+                "1101",
+                "1110",
+                "1111",
+                "1001",
+            ],
+            [
+                TomamichelEtAlQubitLabels.ALICE_BASE_CHOICE,
+                TomamichelEtAlQubitLabels.ALICE_BIT_CHOICE,
+                TomamichelEtAlQubitLabels.BOB_BASE_CHOICE,
+                TomamichelEtAlQubitLabels.TRANSMITTED,
+            ],
+            False,
         ),
     ],
 )
-def test_filter_key_parts_bb84(
-    protocol: BB84KeyDistribution,
-    measurements: list[str],
+def test_is_done_tomamichel(
+    protocol: TomamichelEtAlKeyDistribution,
+    all_measurements: list[str],
     labels: list[str],
-    expected_alice: list[str],
-    expected_bob: list[str],
+    expected: bool,
 ):
-    received_alice, received_bob = protocol.filter_key_parts(
-        measurements, labels
-    )
+    measurements: list[str] = []
+    for m in all_measurements:
+        measurements.append(m)
+        protocol.is_done(measurements, labels)
 
-    assert received_alice == expected_alice and received_bob == expected_bob
+    assert protocol.is_done(measurements, labels) == expected
 
 
 @pytest.mark.parametrize(
-    "protocol, random_subset, alice_key, bob_key, expected_error, expected_alice, expected_bob",
+    "protocol, all_measurements, labels, expected",
     [
         (
-            BB84KeyDistribution(1 / 100, 1 / 100, 0.6, 10, 2),
-            np.array([1, 1, 0, 0, 0, 0, 1, 0]),
-            ["0", "0", "0", "0", "1", "1", "1", "1"],
-            ["0", "1", "0", "1", "0", "1", "1", "1"],
-            1 / 3,
-            "00111",
-            "01011",
-        )
+            TomamichelEtAlKeyDistribution(
+                1 / 100, 1 / 100, 1 / 100, 5, 4, 2343434
+            ),
+            [
+                "0000",
+                "0001",
+                "0010",
+                "0011",
+                "0100",
+                "0101",
+                "0110",
+                "0111",
+                "1000",
+                "1001",
+                "1010",
+                "1011",
+                "1100",
+                "1101",
+                "1110",
+                "1111",
+                "1011",
+            ],
+            [
+                TomamichelEtAlQubitLabels.ALICE_BASE_CHOICE,
+                TomamichelEtAlQubitLabels.ALICE_BIT_CHOICE,
+                TomamichelEtAlQubitLabels.BOB_BASE_CHOICE,
+                TomamichelEtAlQubitLabels.TRANSMITTED,
+            ],
+            True,
+        ),
+        (
+            TomamichelEtAlKeyDistribution(
+                1 / 100, 1 / 100, 1 / 100, 5, 4, 2343434
+            ),
+            [
+                "0000",
+                "0001",
+                "0010",
+                "0011",
+                "0100",
+                "0101",
+                "0110",
+                "0111",
+                "1000",
+                "1001",
+                "1010",
+                "1011",
+                "1100",
+                "1101",
+                "1110",
+                "1111",
+                "1001",
+            ],
+            [
+                TomamichelEtAlQubitLabels.ALICE_BASE_CHOICE,
+                TomamichelEtAlQubitLabels.ALICE_BIT_CHOICE,
+                TomamichelEtAlQubitLabels.BOB_BASE_CHOICE,
+                TomamichelEtAlQubitLabels.TRANSMITTED,
+            ],
+            False,
+        ),
     ],
 )
-def test_compute_error_rate_and_raw_keys_bb84(
-    protocol: BB84KeyDistribution,
-    random_subset: np.ndarray[int],
-    alice_key: list[str],
-    bob_key: list[str],
+def test_reset_internal_state_tomamichel(
+    protocol: TomamichelEtAlKeyDistribution,
+    all_measurements: list[str],
+    labels: list[str],
+    expected: bool,
+):
+    measurements: list[str] = []
+    for m in all_measurements:
+        measurements.append(m)
+        protocol.is_done(measurements, labels)
+
+    assert (
+        protocol.curr_detection_len > 0
+        and protocol.curr_bloc_len > 0
+        and protocol.has_made_measurement == True
+    )
+
+    protocol.reset_internal_state()
+    assert (
+        protocol.curr_bloc_len == 0
+        and protocol.curr_detection_len == 0
+        and protocol.has_made_measurement == False
+    )
+    assert protocol.is_done(measurements, labels) == expected
+
+
+@pytest.mark.parametrize(
+    "protocol, measurements, labels, expected_bloc, expected_detection",
+    [
+        (
+            TomamichelEtAlKeyDistribution(1 / 100, 1, 1 / 100, 4, 4, 132323),
+            [
+                "0000",
+                "0001",
+                "0010",
+                "0011",
+                "0100",
+                "0101",
+                "0110",
+                "0111",
+                "1000",
+                "1001",
+                "1010",
+                "1011",
+                "1100",
+                "1101",
+                "1110",
+                "1111",
+                "1011",
+            ],
+            [
+                TomamichelEtAlQubitLabels.ALICE_BIT_CHOICE,
+                TomamichelEtAlQubitLabels.ALICE_BASE_CHOICE,
+                TomamichelEtAlQubitLabels.BOB_BASE_CHOICE,
+                TomamichelEtAlQubitLabels.TRANSMITTED,
+            ],
+            [6, 7, 14, 15],
+            [0, 1, 8, 9],
+        ),
+    ],
+)
+def test_get_bloc_and_detection_tomamichel(
+    protocol: TomamichelEtAlKeyDistribution,
+    measurements: list[str],
+    labels: list[str],
+    expected_bloc: list[int],
+    expected_detection: list[int],
+):
+    computed_bloc, computed_detection = protocol.get_bloc_and_detection(
+        measurements, labels
+    )
+
+    assert set(computed_bloc) == set(expected_bloc) and set(
+        computed_detection
+    ) == set(expected_detection)
+
+
+@pytest.mark.parametrize(
+    "protocol, measurements, labels, key_subset, detection, expected_error, expected_alice, expected_bob",
+    [
+        (
+            TomamichelEtAlKeyDistribution(1 / 100, 1, 1 / 100, 4, 4, 132323),
+            [
+                "0000",
+                "0001",
+                "0010",
+                "0011",
+                "0100",
+                "0101",
+                "0110",
+                "0111",
+                "1000",
+                "1001",
+                "1010",
+                "1011",
+                "1100",
+                "1101",
+                "1110",
+                "1111",
+                "1011",
+            ],
+            [
+                TomamichelEtAlQubitLabels.ALICE_BIT_CHOICE,
+                TomamichelEtAlQubitLabels.ALICE_BASE_CHOICE,
+                TomamichelEtAlQubitLabels.BOB_BASE_CHOICE,
+                TomamichelEtAlQubitLabels.TRANSMITTED,
+            ],
+            [6, 14, 15],
+            [0, 1, 8, 9],
+            1 / 2 + 1.81973854004,
+            "011",
+            "001",
+        ),
+    ],
+)
+def test_get_raw_key_and_error_rate_tomamichel(
+    protocol: TomamichelEtAlKeyDistribution,
+    measurements: list[str],
+    labels: list[str],
+    key_subset: np.ndarray[tuple[int], np.dtype[np.integer]],
+    detection: list[int],
     expected_error: float,
     expected_alice: str,
     expected_bob: str,
 ):
-    alice, bob, error = protocol.compute_error_rate_and_raw_keys(
-        random_subset, alice_key, bob_key
+    alice, bob, error = protocol.get_raw_keys_and_error_rate(
+        measurements, labels, key_subset, detection
     )
 
     assert (
@@ -1166,7 +1402,7 @@ def test_compute_error_rate_and_raw_keys_bb84(
     "protocol, measurements, labels",
     [
         (
-            BB84KeyDistribution(1 / 100, 1, 1 / 100, 10, 132323),
+            TomamichelEtAlKeyDistribution(1 / 100, 1, 1 / 100, 2, 2, 132323),
             [
                 "0000",
                 "0001",
@@ -1182,21 +1418,23 @@ def test_compute_error_rate_and_raw_keys_bb84(
                 "1011",
                 "1100",
                 "1101",
+                "1110",
                 "1111",
-                "1001",
                 "1011",
             ],
             [
-                BB84QubitLabels.ALICE_BIT_CHOICE,
-                BB84QubitLabels.ALICE_BASE_CHOICE,
-                BB84QubitLabels.BOB_BASE_CHOICE,
-                BB84QubitLabels.TRANSMITTED,
+                TomamichelEtAlQubitLabels.ALICE_BIT_CHOICE,
+                TomamichelEtAlQubitLabels.ALICE_BASE_CHOICE,
+                TomamichelEtAlQubitLabels.BOB_BASE_CHOICE,
+                TomamichelEtAlQubitLabels.TRANSMITTED,
             ],
         )
     ],
 )
-def test_is_compute_raw_keys_deterministic_when_seed_fixed_bb84(
-    protocol: BB84KeyDistribution, measurements: list[str], labels: list[str]
+def test_is_compute_raw_keys_deterministic_when_seed_fixed_tomamichel(
+    protocol: TomamichelEtAlKeyDistribution,
+    measurements: list[str],
+    labels: list[str],
 ):
     a1, b1, err1 = protocol.compute_raw_keys(measurements, labels)
     a2, b2, err2 = protocol.compute_raw_keys(measurements, labels)
@@ -1208,8 +1446,10 @@ def test_is_compute_raw_keys_deterministic_when_seed_fixed_bb84(
     "prot1, prot2, measurements, labels",
     [
         (
-            BB84KeyDistribution(1 / 100, 1, 1 / 100, 10, 132323),
-            BB84KeyDistribution(1 / 100, 1, 1 / 100, 10, 1231239421412312),
+            TomamichelEtAlKeyDistribution(1 / 100, 1, 1 / 100, 10, 4, 132323),
+            TomamichelEtAlKeyDistribution(
+                1 / 100, 1, 1 / 100, 10, 4, 23423423423423423
+            ),
             [
                 "0000",
                 "0001",
@@ -1222,35 +1462,60 @@ def test_is_compute_raw_keys_deterministic_when_seed_fixed_bb84(
                 "1000",
                 "1001",
                 "1010",
+                "0001",
+                "0010",
+                "0011",
+                "0100",
+                "0101",
+                "0110",
+                "0111",
+                "1000",
+                "0011",
+                "0100",
+                "0101",
+                "1011",
+                "1100",
+                "1101",
+                "1110",
+                "1111",
+                "0001",
+                "0010",
+                "0011",
+                "0100",
+                "0101",
+                "0110",
+                "0111",
+                "1000",
+                "0010",
+                "0011",
+                "0100",
+                "0101",
+                "0110",
+                "0111",
+                "1010",
+                "0001",
+                "0010",
+                "0011",
+                "0100",
                 "0101",
                 "0110",
                 "0111",
                 "1000",
                 "1001",
-                "1010",
-                "1011",
-                "1100",
-                "1101",
-                "1111",
-                "1011",
-                "1100",
-                "1101",
-                "1111",
-                "1001",
                 "1011",
             ],
             [
-                BB84QubitLabels.ALICE_BIT_CHOICE,
-                BB84QubitLabels.ALICE_BASE_CHOICE,
-                BB84QubitLabels.BOB_BASE_CHOICE,
-                BB84QubitLabels.TRANSMITTED,
+                TomamichelEtAlQubitLabels.ALICE_BIT_CHOICE,
+                TomamichelEtAlQubitLabels.ALICE_BASE_CHOICE,
+                TomamichelEtAlQubitLabels.BOB_BASE_CHOICE,
+                TomamichelEtAlQubitLabels.TRANSMITTED,
             ],
         )
     ],
 )
-def test_is_compute_raw_keys_random_bb84(
-    prot1: BB84KeyDistribution,
-    prot2: BB84KeyDistribution,
+def test_is_compute_raw_keys_random_tomamichel(
+    prot1: TomamichelEtAlKeyDistribution,
+    prot2: TomamichelEtAlKeyDistribution,
     measurements: list[str],
     labels: list[str],
 ):
@@ -1258,3 +1523,22 @@ def test_is_compute_raw_keys_random_bb84(
     a2, b2, err2 = prot2.compute_raw_keys(measurements, labels)
 
     assert a1 != a2 or b1 != b2 or not np.allclose([err1], [err2])
+
+
+## Tomamichel eve --- TODO ADD MORE TESTS
+@pytest.mark.parametrize(
+    "prob, seed, bloc_size, detection_size",
+    [
+        (0.2, 232323, 23232, 554),
+        (0.1233, 1231231, 123, 11),
+        (1, 4545354, 123, 54),
+    ],
+)
+def test_can_duplicate_bb84_tomamichel(
+    prob: float, seed: int, bloc_size: int, detection_size: int
+):
+    eve1 = TomamichelEtAlEve(prob, seed, bloc_size, detection_size)
+    eve2 = TomamichelEtAlEve.get_instance_from_params(
+        dict(eve1.get_all_param_and_values())
+    )
+    assert eve1.get_all_param_and_values() == eve2.get_all_param_and_values()
